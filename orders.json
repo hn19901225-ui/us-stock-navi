@@ -1,1 +1,7 @@
-{"status":"unavailable","orders":[]}
+{
+  "status": "no_signal",
+  "session": "2026-12-14",
+  "priceDate": "2026-12-11",
+  "orders": [],
+  "verification": "保存済み12銘柄の判定は全件見送り。株価の独立照合は未実施。"
+}
