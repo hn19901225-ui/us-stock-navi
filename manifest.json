@@ -1,0 +1,18 @@
+{
+  "name": "米国株ナビ",
+  "short_name": "米国株ナビ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f5f3",
+  "theme_color": "#123d32",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "id": "./",
+  "lang": "ja"
+}
