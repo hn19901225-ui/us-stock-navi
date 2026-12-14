@@ -3,5 +3,108 @@
   "session": "2026-12-14",
   "priceDate": "2026-12-11",
   "orders": [],
-  "verification": "保存済み12銘柄の判定は全件見送り。株価の独立照合は未実施。"
+  "checks": [
+    {
+      "symbol": "AAPL",
+      "close": 338.65,
+      "failed": [
+        "trend",
+        "rebound",
+        "volume"
+      ]
+    },
+    {
+      "symbol": "AMD",
+      "close": 420.28,
+      "failed": [
+        "trend",
+        "volume"
+      ]
+    },
+    {
+      "symbol": "AMZN",
+      "close": 252.39,
+      "failed": [
+        "trend",
+        "volume"
+      ]
+    },
+    {
+      "symbol": "COST",
+      "close": 1048.88,
+      "failed": [
+        "trend",
+        "rebound",
+        "atr",
+        "volume"
+      ]
+    },
+    {
+      "symbol": "GOOGL",
+      "close": 268.85,
+      "failed": [
+        "trend",
+        "rebound"
+      ]
+    },
+    {
+      "symbol": "JPM",
+      "close": 302.9,
+      "failed": [
+        "trend",
+        "rebound"
+      ]
+    },
+    {
+      "symbol": "META",
+      "close": 687.34,
+      "failed": [
+        "dip"
+      ]
+    },
+    {
+      "symbol": "MSFT",
+      "close": 439.91,
+      "failed": [
+        "trend",
+        "rebound",
+        "volume"
+      ]
+    },
+    {
+      "symbol": "NVDA",
+      "close": 127.53,
+      "failed": [
+        "trend",
+        "volume"
+      ]
+    },
+    {
+      "symbol": "TSLA",
+      "close": 349.17,
+      "failed": [
+        "trend",
+        "volume"
+      ]
+    },
+    {
+      "symbol": "WMT",
+      "close": 124.17,
+      "failed": [
+        "trend",
+        "rebound",
+        "volume"
+      ]
+    },
+    {
+      "symbol": "XOM",
+      "close": 152.54,
+      "failed": [
+        "trend",
+        "rebound"
+      ]
+    }
+  ],
+  "externalCoverage": 0.4166666666666667,
+  "verification": "暫定判定：保存済み原本を再計算。外部照合は最新日累計5/12銘柄（うち今回3銘柄）。全期間未照合。"
 }
