@@ -1,0 +1,31 @@
+name: Stock Navi Push
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 13,14 * * 1-5'
+permissions:
+  contents: read
+concurrency:
+  group: stock-navi-push
+  cancel-in-progress: false
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node notification/test-push.cjs --self-test
+      - run: npm install --no-save --ignore-scripts web-push@3.6.7
+      - name: Send test or scheduled notification
+        env:
+          NAVI_SUBSCRIPTIONS: ${{ secrets.NAVI_SUBSCRIPTIONS }}
+          NAVI_VAPID_SUBJECT: ${{ secrets.NAVI_VAPID_SUBJECT }}
+          NAVI_VAPID_PUBLIC: ${{ secrets.NAVI_VAPID_PUBLIC }}
+          NAVI_VAPID_PRIVATE: ${{ secrets.NAVI_VAPID_PRIVATE }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            node notification/test-push.cjs
+          elif [ -z "$NAVI_SUBSCRIPTIONS" ] || [ -z "$NAVI_VAPID_PRIVATE" ] || [ -z "$NAVI_VAPID_PUBLIC" ] || [ -z "$NAVI_VAPID_SUBJECT" ]; then
+            echo "Notification not configured; scheduled delivery skipped"
+          else
+            node notification/send-push.cjs
+          fi
