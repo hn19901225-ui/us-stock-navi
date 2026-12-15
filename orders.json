@@ -1,12 +1,20 @@
 {
   "status": "no_signal",
-  "session": "2026-12-14",
-  "priceDate": "2026-12-11",
+  "session": "2026-12-15",
+  "priceDate": "2026-12-14",
   "orders": [],
   "checks": [
     {
       "symbol": "AAPL",
-      "close": 338.65,
+      "close": 332.67,
+      "failed": [
+        "trend",
+        "rebound"
+      ]
+    },
+    {
+      "symbol": "AMD",
+      "close": 408.5,
       "failed": [
         "trend",
         "rebound",
@@ -14,16 +22,8 @@
       ]
     },
     {
-      "symbol": "AMD",
-      "close": 420.28,
-      "failed": [
-        "trend",
-        "volume"
-      ]
-    },
-    {
       "symbol": "AMZN",
-      "close": 252.39,
+      "close": 253.28,
       "failed": [
         "trend",
         "volume"
@@ -31,25 +31,25 @@
     },
     {
       "symbol": "COST",
-      "close": 1048.88,
+      "close": 1036.56,
       "failed": [
         "trend",
         "rebound",
-        "atr",
-        "volume"
+        "atr"
       ]
     },
     {
       "symbol": "GOOGL",
-      "close": 268.85,
+      "close": 266.59,
       "failed": [
         "trend",
-        "rebound"
+        "rebound",
+        "volume"
       ]
     },
     {
       "symbol": "JPM",
-      "close": 302.9,
+      "close": 294.09,
       "failed": [
         "trend",
         "rebound"
@@ -57,14 +57,15 @@
     },
     {
       "symbol": "META",
-      "close": 687.34,
+      "close": 659.14,
       "failed": [
-        "dip"
+        "dip",
+        "rebound"
       ]
     },
     {
       "symbol": "MSFT",
-      "close": 439.91,
+      "close": 428.19,
       "failed": [
         "trend",
         "rebound",
@@ -73,23 +74,23 @@
     },
     {
       "symbol": "NVDA",
-      "close": 127.53,
+      "close": 123.62,
       "failed": [
         "trend",
+        "rebound",
         "volume"
       ]
     },
     {
       "symbol": "TSLA",
-      "close": 349.17,
+      "close": 362.57,
       "failed": [
-        "trend",
-        "volume"
+        "trend"
       ]
     },
     {
       "symbol": "WMT",
-      "close": 124.17,
+      "close": 122.6,
       "failed": [
         "trend",
         "rebound",
@@ -98,13 +99,15 @@
     },
     {
       "symbol": "XOM",
-      "close": 152.54,
+      "close": 151.23,
       "failed": [
         "trend",
-        "rebound"
+        "rebound",
+        "volume"
       ]
     }
   ],
-  "externalCoverage": 0.4166666666666667,
-  "verification": "暫定判定：保存済み原本を再計算。外部照合は最新日累計5/12銘柄（うち今回3銘柄）。全期間未照合。"
+  "externalCoverage": 0.08333333333333333,
+  "verification": "開場前22:55 JSTの保存済み暫定判定。12銘柄見送り。開場後に公開反映。今回の外部再取得1/12。",
+  "sourceCommit": "997114d8469e4962e65ff2df194de355ce89186f"
 }
