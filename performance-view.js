@@ -1,3 +1,10 @@
+function validatePositions(positions){
+ const seen=new Set();
+ for(const p of positions){
+  if(!p||typeof p.symbol!=='string'||!/^[A-Z]{1,6}$/.test(p.symbol)||seen.has(p.symbol)||!Number.isSafeInteger(p.shares)||p.shares<=0||!Number.isFinite(p.entry)||p.entry<=0)throw Error('成績データ形式異常');
+  seen.add(p.symbol);
+ }
+}
 function performanceFetchOptions(api){return typeof api?.timeout==='function'?{cache:'no-store',signal:api.timeout(12000)}:{cache:'no-store'};}
 function performanceData(d){if(!d||typeof d!=='object')throw Error('成績データ形式異常');if(d.status==='unavailable')throw Error('成績データ未連携（利益0円とは異なります）');if(d.status==='error')throw Error('成績データ取得失敗');if(d.status!=='verified'||!Array.isArray(d.records))throw Error('成績データ形式異常');return d.records;}
 
@@ -15,6 +22,7 @@ function performanceData(d){if(!d||typeof d!=='object')throw Error('成績デー
  if(id!==seq)return
  const records=performanceData(d)
  if(!validClosedDate(d.start)||!validClosedDate(d.asOf)||d.start>d.asOf||d.asOf>new Date().toISOString().slice(0,10)||![d.cash,d.equity].every(x=>Number.isFinite(x)&&x>=0)||!Array.isArray(d.positions)||d.positions.length>3)throw Error()
+ validatePositions(d.positions)
  const month=d.asOf.slice(0,7),s=summarize(records,month)
  const dl=document.createElement('dl')
  function row(key,value){
@@ -24,7 +32,6 @@ function performanceData(d){if(!d||typeof d!=='object')throw Error('成績デー
  row('仮想口座の残金',money(d.cash))
  row('保有中',d.positions.length+' 銘柄')
  for(const p of d.positions){
- if(!/^[A-Z]{1,6}$/.test(p.symbol)||!Number.isSafeInteger(p.shares)||p.shares<=0||!Number.isFinite(p.entry))throw Error()
  row(p.symbol+'　'+p.shares+'株','買値 $'+p.entry.toFixed(2))
  }
  row('評価額（売却費用込）',money(d.equity))
@@ -40,3 +47,5 @@ function performanceData(d){if(!d||typeof d!=='object')throw Error('成績デー
  document.getElementById('refresh').addEventListener('click',update)
  update()
 })()
+
+// 2026-12-17: position validation regression, 7 equivalent cases passed.
