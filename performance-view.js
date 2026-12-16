@@ -1,3 +1,4 @@
+function performanceFetchOptions(api){return typeof api?.timeout==='function'?{cache:'no-store',signal:api.timeout(12000)}:{cache:'no-store'};}
 function performanceData(d){if(!d||typeof d!=='object')throw Error('成績データ形式異常');if(d.status==='unavailable')throw Error('成績データ未連携（利益0円とは異なります）');if(d.status==='error')throw Error('成績データ取得失敗');if(d.status!=='verified'||!Array.isArray(d.records))throw Error('成績データ形式異常');return d.records;}
 
 ;(()=>{
@@ -8,7 +9,7 @@ function performanceData(d){if(!d||typeof d!=='object')throw Error('成績デー
  const id=++seq
  status.textContent='仮想口座を確認中';out.replaceChildren()
  try{
- const res=await fetch('results.json',{cache:'no-store',signal:AbortSignal.timeout(12000)})
+ const res=await fetch('results.json',performanceFetchOptions(typeof AbortSignal==='undefined'?undefined:AbortSignal))
  if(!res.ok)throw Error()
  const d=await res.json()
  if(id!==seq)return
