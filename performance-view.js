@@ -1,1 +1,41 @@
-(async()=>{const status=document.getElementById('performance-status'),out=document.getElementById('performance');try{const res=await fetch('results.json',{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const d=await res.json();if(d.status!=='verified'||!Array.isArray(d.records))throw Error('未連携');const month=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit'}).format(new Date());const s=summarize(d.records,month);status.textContent=month+' 仮想決済成績';const dl=document.createElement('dl');for(const [k,v] of [['純利益',s.netJPY.toLocaleString('ja-JP')+' 円'],['目標達成率',(s.netJPY/s.targetJPY*100).toFixed(1)+'%'],['決済数',s.closed],['勝率',s.winRate===null?'—':(s.winRate*100).toFixed(1)+'%']]){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;dl.append(dt,dd)}out.replaceChildren(dl)}catch(e){status.textContent='成績データ未取得（利益0円とは異なります）';out.replaceChildren()}})();
+function performanceData(d){if(!d||typeof d!=='object')throw Error('成績データ形式異常');if(d.status==='unavailable')throw Error('成績データ未連携（利益0円とは異なります）');if(d.status==='error')throw Error('成績データ取得失敗');if(d.status!=='verified'||!Array.isArray(d.records))throw Error('成績データ形式異常');return d.records;}
+
+;(()=>{
+ const status=document.getElementById('performance-status'),out=document.getElementById('performance')
+ const money=n=>n.toLocaleString('ja-JP',{maximumFractionDigits:2})+' 円'
+ let seq=0
+ async function update(){
+ const id=++seq
+ status.textContent='仮想口座を確認中';out.replaceChildren()
+ try{
+ const res=await fetch('results.json',{cache:'no-store',signal:AbortSignal.timeout(12000)})
+ if(!res.ok)throw Error()
+ const d=await res.json()
+ if(id!==seq)return
+ const records=performanceData(d)
+ if(!validClosedDate(d.start)||!validClosedDate(d.asOf)||d.start>d.asOf||d.asOf>new Date().toISOString().slice(0,10)||![d.cash,d.equity].every(x=>Number.isFinite(x)&&x>=0)||!Array.isArray(d.positions)||d.positions.length>3)throw Error()
+ const month=d.asOf.slice(0,7),s=summarize(records,month)
+ const dl=document.createElement('dl')
+ function row(key,value){
+ const dt=document.createElement('dt'),dd=document.createElement('dd')
+ dt.textContent=key;dd.textContent=value;dl.append(dt,dd)
+ }
+ row('仮想口座の残金',money(d.cash))
+ row('保有中',d.positions.length+' 銘柄')
+ for(const p of d.positions){
+ if(!/^[A-Z]{1,6}$/.test(p.symbol)||!Number.isSafeInteger(p.shares)||p.shares<=0||!Number.isFinite(p.entry))throw Error()
+ row(p.symbol+'　'+p.shares+'株','買値 $'+p.entry.toFixed(2))
+ }
+ row('評価額（売却費用込）',money(d.equity))
+ row(+month.slice(-2)+'月の決済損益',money(s.netJPY))
+ row('決済数 / 勝率',s.closed+' 件 / '+(s.winRate===null?'—':(100*s.winRate).toFixed(1)+'%'))
+ row('目標達成率',(100*s.netJPY/s.targetJPY).toFixed(1)+'%')
+ status.textContent=d.start+' 開始 · '+d.asOf+' 終了時点（米国）'
+ const note=document.createElement('small')
+ note.textContent='仮想注文のみ集計。1ドル150円、売買費用は片道0.6%で試算。'
+ out.replaceChildren(dl,note)
+ }catch(e){if(id===seq){status.textContent=e.message.startsWith('成績データ')?e.message:'仮想口座のデータ未取得';out.replaceChildren()}}
+ }
+ document.getElementById('refresh').addEventListener('click',update)
+ update()
+})()
