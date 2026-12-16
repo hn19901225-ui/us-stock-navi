@@ -8,12 +8,24 @@
       "failed": [
         "trend"
       ],
-      "buy": 290,
-      "takeProfit": 310.8,
-      "stopLoss": 283.07,
+      "buy": 290.27,
+      "takeProfit": 311.11,
+      "stopLoss": 283.33,
       "shares": 7,
-      "netProfitJPY": 18055,
-      "netLossJPY": -10887
+      "netProfitJPY": 18093,
+      "netLossJPY": -10901
+    },
+    {
+      "symbol": "XOM",
+      "failed": [
+        "trend"
+      ],
+      "buy": 146.05,
+      "takeProfit": 156.27,
+      "stopLoss": 142.64,
+      "shares": 15,
+      "netProfitJPY": 18914,
+      "netLossJPY": -11570
     },
     {
       "symbol": "MSFT",
@@ -26,19 +38,6 @@
       "shares": 5,
       "netProfitJPY": 28146,
       "netLossJPY": -14407
-    },
-    {
-      "symbol": "META",
-      "failed": [
-        "dip",
-        "volume"
-      ],
-      "buy": 671.48,
-      "takeProfit": 748.61,
-      "stopLoss": 645.77,
-      "shares": 3,
-      "netProfitJPY": 30874,
-      "netLossJPY": -15126
     }
   ]
 }
