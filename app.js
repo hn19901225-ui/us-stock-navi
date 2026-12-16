@@ -11,7 +11,7 @@ function validateOrders(d){validateNoSignal(d);if(d.status==='ready'){if(!d.orde
 function rememberSnapshot(d,storage){if(!['ready','no_signal'].includes(d.status)||!/^\d{4}-\d{2}-\d{2}$/.test(d.session||'')||!Array.isArray(d.orders))return [];let rows=[];try{rows=JSON.parse(storage.getItem('navi-history-v1')||'[]');if(!Array.isArray(rows))rows=[];}catch{}rows=rows.filter(x=>x&&x.session!==d.session);rows.push({session:d.session,priceDate:d.priceDate,status:d.status,externalCoverage:d.externalCoverage,orders:d.orders});rows.sort((a,b)=>b.session.localeCompare(a.session));rows=rows.slice(0,90);storage.setItem('navi-history-v1',JSON.stringify(rows));return rows;}function showHistory(){const target=el('history');if(!target)return;target.replaceChildren();try{const rows=JSON.parse(localStorage.getItem('navi-history-v1')||'[]');for(const d of rows){const p=document.createElement('p');p.textContent=d.session+' / '+(d.externalCoverage!==1?'暫定・':'')+(d.status==='no_signal'?'見送り':d.orders.map(o=>o.symbol+' '+o.shares+'株').join('、'));target.append(p);}if(!rows.length)target.textContent='履歴なし';}catch{target.textContent='履歴を取得できません';}}
 function expireDisplayed(snapshot,now,check,clear){if(!snapshot)return false;try{check(snapshot,now);return false}catch(e){clear(e.message);return true}}
 let displayedSnapshot=null;function expireCurrent(){if(expireDisplayed(displayedSnapshot,new Date(),(d,n)=>{const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(n);checkFreshness(d,today);checkMarketOpen(d,n)},message=>{el('orders').replaceChildren();resetTitle();el('status').textContent=message;}))displayedSnapshot=null;}
-const el=id=>document.getElementById(id);let loadGeneration=0;async function load(){const generation=++loadGeneration;loadResearch(generation);displayedSnapshot=null;el('orders').replaceChildren();resetTitle();el('status').textContent='判定を確認中';try{const r=await fetch('orders.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(generation!==loadGeneration)return;if(!['ready','no_signal','error','unavailable'].includes(d.status)||!Array.isArray(d.orders))throw Error('invalid schema');validateOrders(d);el('status').textContent=(d.session||'対象日未確定')+' / '+statusLabel(d)+' / 株価基準日 '+(d.priceDate||'未確認');const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());checkFreshness(d,today);checkMarketOpen(d,new Date());displayedSnapshot=d;try{rememberSnapshot(d,localStorage);showHistory();}catch{}if(el('hint')&&['ready','no_signal'].includes(d.status)){
+const el=id=>document.getElementById(id);let loadGeneration=0;async function load(){const generation=++loadGeneration;loadResearch(generation);refreshReview(generation);displayedSnapshot=null;el('orders').replaceChildren();resetTitle();el('status').textContent='判定を確認中';try{const r=await fetch('orders.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(generation!==loadGeneration)return;if(!['ready','no_signal','error','unavailable'].includes(d.status)||!Array.isArray(d.orders))throw Error('invalid schema');validateOrders(d);el('status').textContent=(d.session||'対象日未確定')+' / '+statusLabel(d)+' / 株価基準日 '+(d.priceDate||'未確認');const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());checkFreshness(d,today);checkMarketOpen(d,new Date());displayedSnapshot=d;try{rememberSnapshot(d,localStorage);showHistory();}catch{}if(el('hint')&&['ready','no_signal'].includes(d.status)){
  el('today').textContent=d.session.replaceAll('-',' / ')+'　米国市場'
  el('status').textContent=d.status==='no_signal'?'本日は見送り':'仮想注文 '+d.orders.length+'件'
  el('hint').textContent=(d.externalCoverage===1?'':'暫定判定　')+(d.status==='no_signal'?'全12銘柄が条件未達':'全条件を満たした銘柄')+'　'+d.priceDate.slice(5).replace('-','/')+' 終値基準'
@@ -98,5 +98,29 @@ function quote(grid,o){
  part(net,'b','plus','+¥'+o.netProfitJPY.toLocaleString('ja-JP'))
  part(net,'b','minus','−¥'+Math.abs(o.netLossJPY).toLocaleString('ja-JP'))
  if(o.failed)part(card,'p','miss',o.failed.length?'未達　'+o.failed.map(k=>labels[k]).join('・'):'全条件を通過')
+}
+// Review is separate from paper fills and performance.
+const reviewBox=part(document.createElement('div'),'section','box')
+panel.after(reviewBox)
+async function refreshReview(id){
+ reviewBox.textContent='前回の研究候補を確認中'
+ try{
+ const res=await fetch('review.json',{cache:'no-store',signal:AbortSignal.timeout(12000)})
+ if(!res.ok)throw Error()
+ const {session,items}=await res.json()
+ if(id!==loadGeneration)return
+ if(!previousSession(session)||Date.parse(session+'T20:00:00Z')>Date.now()||!Array.isArray(items)||items.length!==3||new Set(items.map(x=>x.symbol)).size!==3||items.some(x=>!/^[A-Z]{1,6}$/.test(x.symbol)||![x.buy,x.low].every(v=>Number.isFinite(v)&&v>0)))throw Error()
+ reviewBox.replaceChildren()
+ line(reviewBox,'h2',session.slice(5).replace('-','/')+' 研究候補の振り返り')
+ line(reviewBox,'p','買い指値に到達　'+items.filter(x=>x.low<=x.buy).length+' / 3銘柄')
+ for(const x of items){
+ const row=part(reviewBox,'div','row')
+ row.style.cssText='padding:12px 0;border-bottom:1px solid #e1e5ef;flex-wrap:wrap'
+ line(row,'strong',x.symbol)
+ line(row,'small','指値 $'+x.buy.toFixed(2)+'　安値 $'+x.low.toFixed(2))
+ part(row,'b',x.low<=x.buy?'tag':'sub',x.low<=x.buy?'到達':'未達')
+ }
+ line(reviewBox,'small','米国時間の日中安値と比較。約定や利益を示すものではありません。')
+ }catch{if(id===loadGeneration)reviewBox.textContent='振り返りデータ未取得'}
 }
 load()
