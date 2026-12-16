@@ -1,90 +1,21 @@
 {
   "status": "no_signal",
-  "session": "2026-12-16",
-  "priceDate": "2026-12-15",
+  "session": "2026-12-17",
+  "priceDate": "2026-12-16",
   "orders": [],
   "checks": [
     {
       "symbol": "AAPL",
-      "close": 327.68,
+      "close": 326.57,
       "failed": [
         "trend",
         "rebound",
-        "volume"
+        "atr"
       ]
     },
     {
       "symbol": "AMD",
-      "close": 415.79,
-      "failed": [
-        "trend",
-        "volume"
-      ]
-    },
-    {
-      "symbol": "AMZN",
-      "close": 250.87,
-      "failed": [
-        "trend",
-        "rebound",
-        "volume"
-      ]
-    },
-    {
-      "symbol": "COST",
-      "close": 1011.81,
-      "failed": [
-        "trend",
-        "rebound",
-        "atr",
-        "volume"
-      ]
-    },
-    {
-      "symbol": "GOOGL",
-      "close": 262.57,
-      "failed": [
-        "trend",
-        "rebound",
-        "volume"
-      ]
-    },
-    {
-      "symbol": "JPM",
-      "close": 290.41,
-      "failed": [
-        "trend",
-        "rebound"
-      ]
-    },
-    {
-      "symbol": "META",
-      "close": 657.72,
-      "failed": [
-        "rebound",
-        "volume"
-      ]
-    },
-    {
-      "symbol": "MSFT",
-      "close": 422.28,
-      "failed": [
-        "trend",
-        "rebound"
-      ]
-    },
-    {
-      "symbol": "NVDA",
-      "close": 119.22,
-      "failed": [
-        "trend",
-        "rebound",
-        "volume"
-      ]
-    },
-    {
-      "symbol": "TSLA",
-      "close": 366.18,
+      "close": 454.03,
       "failed": [
         "trend",
         "dip",
@@ -92,8 +23,73 @@
       ]
     },
     {
+      "symbol": "AMZN",
+      "close": 250.09,
+      "failed": [
+        "trend",
+        "rebound"
+      ]
+    },
+    {
+      "symbol": "COST",
+      "close": 1013.09,
+      "failed": [
+        "trend",
+        "atr",
+        "volume"
+      ]
+    },
+    {
+      "symbol": "GOOGL",
+      "close": 266,
+      "failed": [
+        "trend",
+        "volume"
+      ]
+    },
+    {
+      "symbol": "JPM",
+      "close": 291.73,
+      "failed": [
+        "trend"
+      ]
+    },
+    {
+      "symbol": "META",
+      "close": 677.91,
+      "failed": [
+        "dip",
+        "volume"
+      ]
+    },
+    {
+      "symbol": "MSFT",
+      "close": 422.29,
+      "failed": [
+        "trend"
+      ]
+    },
+    {
+      "symbol": "NVDA",
+      "close": 123.28,
+      "failed": [
+        "trend",
+        "volume"
+      ]
+    },
+    {
+      "symbol": "TSLA",
+      "close": 363.56,
+      "failed": [
+        "trend",
+        "dip",
+        "rebound",
+        "volume"
+      ]
+    },
+    {
       "symbol": "WMT",
-      "close": 120.36,
+      "close": 119.37,
       "failed": [
         "trend",
         "rebound",
@@ -102,14 +98,15 @@
     },
     {
       "symbol": "XOM",
-      "close": 146.63,
+      "close": 146.49,
       "failed": [
         "trend",
-        "rebound"
+        "rebound",
+        "volume"
       ]
     }
   ],
-  "verification": "保存済み12銘柄×21営業日OHLCVを検証し固定daily.cjsと同一条件で再計算。今回の外部再取得なし。研究候補はresearch.json。",
-  "sourceCommit": "997114d8469e4962e65ff2df194de355ce89186f",
-  "barsBlob": "cab3dcd4f35b92ee0a6555a781f7e5a8fe5004d2"
+  "verification": "StockAnalysis completed Dec 16 OHLCV, previous closes matched; fixed daily.cjs formula directly reproduced in JS; paper only",
+  "sourceCommit": "39dd484907ab03481ea20d6acef0165037611b70",
+  "barsBlob": "96047f8bb527a8fa14dfa849e8a23c978a5a8ecd"
 }
