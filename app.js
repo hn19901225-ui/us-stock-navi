@@ -44,7 +44,7 @@ async function loadResearch(id){
  researchSnapshot=null
  panel.textContent='研究候補を確認中'
  try{
-  const res=await fetch('research.json',{cache:'no-store',signal:AbortSignal.timeout(12000)})
+  const res=await fetch('research.json',{cache:'no-store',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(12000):undefined})
   if(!res.ok)throw Error('HTTP '+res.status)
   const data=await res.json()
   if(id!==loadGeneration)return
