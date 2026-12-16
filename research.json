@@ -1,0 +1,46 @@
+{
+  "session": "2026-12-16",
+  "priceDate": "2026-12-15",
+  "paperOnly": true,
+  "candidates": [
+    {
+      "symbol": "META",
+      "failed": [
+        "rebound",
+        "volume"
+      ],
+      "buy": 650.94,
+      "takeProfit": 732.29,
+      "stopLoss": 623.82,
+      "shares": 3,
+      "netProfitJPY": 32873,
+      "netLossJPY": -15646
+    },
+    {
+      "symbol": "XOM",
+      "failed": [
+        "trend",
+        "rebound"
+      ],
+      "buy": 145.76,
+      "takeProfit": 156.19,
+      "stopLoss": 142.28,
+      "shares": 15,
+      "netProfitJPY": 19391,
+      "netLossJPY": -11719
+    },
+    {
+      "symbol": "JPM",
+      "failed": [
+        "trend",
+        "rebound"
+      ],
+      "buy": 288.59,
+      "takeProfit": 310.44,
+      "stopLoss": 281.31,
+      "shares": 7,
+      "netProfitJPY": 19169,
+      "netLossJPY": -11234
+    }
+  ]
+}
