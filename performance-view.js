@@ -23,6 +23,7 @@ function performanceData(d){if(!d||typeof d!=='object')throw Error('成績デー
  const records=performanceData(d)
  if(!validClosedDate(d.start)||!validClosedDate(d.asOf)||d.start>d.asOf||d.asOf>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(p=>p.type!=='literal').sort((a,b)=>['year','month','day'].indexOf(a.type)-['year','month','day'].indexOf(b.type)).map(p=>p.value).join('-')||![d.cash,d.equity].every(x=>Number.isFinite(x)&&x>=0)||!Array.isArray(d.positions)||d.positions.length>3)throw Error()
  validatePositions(d.positions)
+ if(d.equity<d.cash||(d.positions.length===0&&Math.abs(d.equity-d.cash)>=0.005))throw Error('成績データ形式異常')
  const month=d.asOf.slice(0,7),s=summarize(records,month)
  if(records.some(r=>r?.status==='closed'&&r.mode==='virtual'&&(!validClosedDate(r.closedDate)||r.closedDate<d.start||r.closedDate>d.asOf)))throw Error('成績データ形式異常')
  const dl=document.createElement('dl')
