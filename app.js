@@ -117,17 +117,24 @@ function validateOrders(d){if(d.status==='ready'){if(!d.orders.length||d.orders.
 function rememberSnapshot(d,storage){if(!['ready','no_signal'].includes(d.status)||!/^\d{4}-\d{2}-\d{2}$/.test(d.session||'')||!Array.isArray(d.orders))return [];let rows=[];try{rows=JSON.parse(storage.getItem('navi-history-v1')||'[]');if(!Array.isArray(rows))rows=[];}catch{}rows=rows.filter(x=>x&&x.session!==d.session);rows.push({session:d.session,priceDate:d.priceDate,status:d.status,externalCoverage:d.externalCoverage,orders:d.orders});rows.sort((a,b)=>b.session.localeCompare(a.session));rows=rows.slice(0,90);storage.setItem('navi-history-v1',JSON.stringify(rows));return rows;}function showHistory(){const target=el('history');if(!target)return;target.replaceChildren();try{const rows=JSON.parse(localStorage.getItem('navi-history-v1')||'[]');for(const d of rows){const p=document.createElement('p');p.textContent=d.session+' / '+(d.externalCoverage!==1?'暫定・':'')+(d.status==='no_signal'?'見送り':d.orders.map(o=>o.symbol+' '+o.shares+'株').join('、'));target.append(p);}if(!rows.length)target.textContent='履歴なし';}catch{target.textContent='履歴を取得できません';}}
 function expireDisplayed(snapshot,now,check,clear){if(!snapshot)return false;try{check(snapshot,now);return false}catch(e){clear(e.message);return true}}
 let displayedSnapshot=null;function expireCurrent(){if(expireDisplayed(displayedSnapshot,new Date(),(d,n)=>{const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(n);checkFreshness(d,today);checkMarketOpen(d,n)},message=>{el('orders').replaceChildren();resetTitle();el('status').textContent=message;}))displayedSnapshot=null;}
-const el=id=>document.getElementById(id);let loadGeneration=0;async function load(){const generation=++loadGeneration;loadResearch(generation);refreshReview(generation);displayedSnapshot=null;el('orders').replaceChildren();resetTitle();el('status').textContent='判定を確認中';try{const r=await fetch('orders.json',{cache:'no-store',signal:requestSignal()});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(generation!==loadGeneration)return;if(!['ready','no_signal','error','unavailable'].includes(d.status)||!Array.isArray(d.orders))throw Error('invalid schema');validateOrders(d);validateScreenOrders(d);el('status').textContent=(d.session||'対象日未確定')+' / '+statusLabel(d)+' / 株価基準日 '+(d.priceDate||'未確認');const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());checkFreshness(d,today);checkMarketOpen(d,new Date());displayedSnapshot=d;try{rememberSnapshot(d,localStorage);showHistory();}catch{}if(el('hint')&&['ready','no_signal'].includes(d.status)){
+const el=id=>document.getElementById(id);let loadGeneration=0;async function load(){const generation=++loadGeneration;waitingForOrders=false;loadResearch(generation);refreshReview(generation);displayedSnapshot=null;el('orders').replaceChildren();resetTitle();el('status').textContent='判定を確認中';try{const r=await fetch('orders.json',{cache:'no-store',signal:requestSignal()});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(generation!==loadGeneration)return;if(!['ready','no_signal','error','unavailable'].includes(d.status)||!Array.isArray(d.orders))throw Error('invalid schema');validateOrders(d);validateScreenOrders(d);el('status').textContent=(d.session||'対象日未確定')+' / '+statusLabel(d)+' / 株価基準日 '+(d.priceDate||'未確認');const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());checkFreshness(d,today);checkMarketOpen(d,new Date());displayedSnapshot=d;try{rememberSnapshot(d,localStorage);showHistory();}catch{}if(el('hint')&&['ready','no_signal'].includes(d.status)){
  el('today').textContent=d.session.replaceAll('-',' / ')+'　米国市場'
  el('status').textContent=d.status==='no_signal'?'本日は見送り':'仮想注文 '+d.orders.length+'件'
  el('hint').textContent=(d.externalCoverage===1?'':'暫定判定　')+(d.status==='no_signal'?d.checks.some(x=>x.skipped)?'保有・資金条件で見送り':'全'+d.checks.length+'銘柄が条件未達':d.checks.length+'銘柄を判定')+'　'+d.priceDate.slice(5).replace('-','/')+' 終値基準'
 }
 if(d.verification&&d.status!=='no_signal'){const p=document.createElement('p');p.textContent=d.verification;el('orders').append(p);}if(d.status==='no_signal'&&Array.isArray(d.checks)){const labels={trend:'トレンド',dip:'押し目',rebound:'反発',atr:'値動き',volume:'出来高'};const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='仮想注文の見送り理由 ('+d.checks.length+'件)';details.append(summary);for(const c of d.checks){const p=document.createElement('p');p.textContent=c.symbol+' USD '+c.close+'：'+(c.skipped?skipLabels[c.skipped]:c.failed.map(k=>labels[k]||k).join('・'));details.append(p);}if(d.verification)line(details,'p',d.verification)
-el('orders').append(details);}if(d.status!=='ready')return;for(const o of d.orders)quote(el('orders'),o)}catch(e){if(generation!==loadGeneration)return;displayedSnapshot=null;el('orders').replaceChildren();resetTitle();el('status').textContent=e.message.includes('更新待ち')?'仮想注文を更新中':'判定を確認できません';if(el('hint'))el('hint').textContent=e.message}}el('refresh').onclick=load;if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('PWA registration failed',e));showHistory();setInterval(expireCurrent,1000);document.addEventListener('visibilitychange',expireCurrent);window.addEventListener('pageshow',expireCurrent);
+el('orders').append(details);}if(d.status!=='ready')return;for(const o of d.orders)quote(el('orders'),o)}catch(e){if(generation!==loadGeneration)return;displayedSnapshot=null;el('orders').replaceChildren();resetTitle();el('status').textContent=e.message.includes('更新待ち')?'仮想注文を更新中':'判定を確認できません';if(el('hint'))el('hint').textContent=e.message;waitingForOrders=e.message.includes('更新待ち');showPendingScreen()}}el('refresh').onclick=load;if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('PWA registration failed',e));showHistory();setInterval(expireCurrent,1000);document.addEventListener('visibilitychange',expireCurrent);window.addEventListener('pageshow',expireCurrent);
 
 const panel=el('research')||document.createElement('section')
 if(!el('research'))el('status').parentElement.after(panel)
-let researchSnapshot=null
+let researchSnapshot=null,waitingForOrders=false
+function showPendingScreen(){
+ if(!waitingForOrders||!researchSnapshot)return
+ const {session,screen}=researchSnapshot
+ el('today').textContent=session.replaceAll('-',' / ')+'　米国市場'
+ el('status').textContent='全条件通過 '+screen.filter(c=>!c.failed.length).length+'銘柄'
+ el('hint').textContent=screen.length+'銘柄を判定　仮想注文は更新待ち'
+}
 function verifyResearch(d){
  if(d?.paperOnly!==true||!Array.isArray(d.candidates)||d.candidates.length!==3)throw Error('候補データ不備')
  if(d.universeId!==screenVersion)throw Error('対象銘柄の更新待ち')
@@ -171,11 +178,12 @@ async function loadResearch(id){
   line(info,'summary','計算条件と想定損益について')
   line(info,'p','保有なしで100万円を3等分。1ドル150円、売買費用は片道0.6%と仮定。買い指値で約定し、利確または損切の価格で決済した場合の試算です。実際の損失は表示額を超えることがあります。')
   researchSnapshot=data
+  showPendingScreen()
  }catch(e){if(id===loadGeneration)panel.textContent='研究候補を表示できません　'+e.message}
 }
 function expireResearch(){
  if(!researchSnapshot)return
- try{verifyResearch(researchSnapshot)}catch(e){researchSnapshot=null;panel.textContent='研究候補　'+e.message}
+ try{verifyResearch(researchSnapshot)}catch(e){researchSnapshot=null;if(waitingForOrders){resetTitle();el('status').textContent=e.message}panel.textContent='研究候補　'+e.message}
 }
 setInterval(expireResearch,1000)
 document.addEventListener('visibilitychange',expireResearch)
