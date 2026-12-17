@@ -54,22 +54,64 @@ const issuerNames=Object.freeze({
 const screenedNames=Object.keys(issuerNames)
 const screenVersion='us50-v1'
 const gateLabels={trend:'トレンド',dip:'押し目',rebound:'反発',atr:'値動き',volume:'出来高'}
-const skipLabels={held:'保有中',slots:'保有枠の上限',budget:'資金・費用条件'}
-function checkScreen(rows,official){
- if(!Array.isArray(rows)||rows.length!==screenedNames.length)throw Error('判定銘柄不足')
+const skipLabels={held:'保有中',slots:'保有枠の上限',budget:'資金・費用条件',raw_price_unverified:'未調整価格未確認',unsupported_order_symbol:'注文銘柄形式非対応',budget_or_net_pnl:'資金・費用条件'}
+const excludedLabels={missing_sip_daily:'SIP日足欠損',incomplete_21_sessions:'21営業日の履歴不足',invalid_ohlcv_or_atr_levels:'OHLCVまたはATR価格条件不適合'}
+const fullMarket=d=>/^alpaca-sip-[a-f0-9]{64}$/.test(d.universeId||'')
+function checkScreen(rows,official,d={universeId:screenVersion}){
+ const full=fullMarket(d)
+ if(!full&&d.universeId!==screenVersion)throw Error('対象銘柄の更新待ち')
+ if(!Array.isArray(rows)||(!full&&rows.length!==screenedNames.length))throw Error('判定銘柄不足')
  const seen=new Set()
+ const symbol=s=>typeof s==='string'&&/^[A-Z0-9][A-Z0-9.\/-]{0,19}$/.test(s)
  for(const r of rows){
-  if(!r||!screenedNames.includes(r.symbol)||seen.has(r.symbol)||!Array.isArray(r.failed)||r.failed.length!==new Set(r.failed).size||
+  if(!r||!(full?symbol(r.symbol):screenedNames.includes(r.symbol))||seen.has(r.symbol)||!Array.isArray(r.failed)||r.failed.length!==new Set(r.failed).size||
      r.failed.some(k=>typeof k!=='string'||!Object.hasOwn(gateLabels,k))||
      (official&&(!Number.isFinite(r.close)||r.close<=0||('match' in r&&r.match!==true)))||
-     ('skipped' in r&&(!official||r.failed.length||!Object.hasOwn(skipLabels,r.skipped))))throw Error('判定データ異常')
+     ('skipped' in r&&(!official||!Object.hasOwn(skipLabels,r.skipped)||(!full&&r.failed.length)))||
+     ('blocked' in r&&(!full||official||!['raw_price_unverified','unsupported_order_symbol','budget_or_net_pnl'].includes(r.blocked))))throw Error('判定データ異常')
   seen.add(r.symbol)
+ }
+ if(full){
+  const c=d.coverage
+  if(!c||c.universeId!==d.universeId||c.source!=='alpaca_sip_historical'||c.priceDate!==d.priceDate||
+    ![c.expectedCount,c.receivedCount,c.rawReceivedCount,c.evaluatedCount,c.orderBlockedCount].every(n=>Number.isSafeInteger(n)&&n>=0)||
+    !c.expectedCount||c.receivedCount>c.expectedCount||c.rawReceivedCount>c.expectedCount||c.evaluatedCount!==rows.length||
+    !Array.isArray(c.excluded)||!Array.isArray(c.missing)||!Array.isArray(c.rawMissing)||
+    rows.length+c.excluded.length!==c.expectedCount||c.receivedCount+c.missing.length!==c.expectedCount||
+    c.rawReceivedCount+c.rawMissing.length!==c.expectedCount||
+    !Number.isFinite(c.coveragePct)||Math.abs(c.coveragePct-100*c.receivedCount/c.expectedCount)>1e-6||
+    c.coveragePct<99.5||100*c.rawReceivedCount/c.expectedCount<99.5)throw Error('全市場取得件数の不一致')
+  const missing=new Set(c.missing),rawMissing=new Set(c.rawMissing)
+  if(missing.size!==c.missing.length||rawMissing.size!==c.rawMissing.length)throw Error('欠損銘柄重複')
+  for(const e of c.excluded){
+   if(!e||!symbol(e.symbol)||seen.has(e.symbol)||!Object.hasOwn(excludedLabels,e.reason)||
+    (e.reason==='missing_sip_daily')!==missing.has(e.symbol))throw Error('除外データ異常')
+   seen.add(e.symbol)
+  }
+  if([...missing,...rawMissing].some(x=>!seen.has(x))||c.excluded.filter(e=>e.reason==='missing_sip_daily').length!==missing.size)throw Error('欠損銘柄不一致')
+  const blocked=rows.filter(r=>official?['raw_price_unverified','unsupported_order_symbol','budget_or_net_pnl'].includes(r.skipped):r.blocked).length
+  if(blocked!==c.orderBlockedCount)throw Error('注文対象外件数不一致')
+ }
+}
+function coverageText(d){
+ const c=d.coverage
+ return fullMarket(d)&&c?'SIP取得 '+c.receivedCount+'/'+c.expectedCount+'銘柄（'+c.coveragePct.toFixed(4)+'%）・ATR判定 '+c.evaluatedCount+'銘柄・欠損 '+c.missing.length+'・判定不可 '+c.excluded.length:d.screen?d.screen.length+'銘柄を判定':d.checks.length+'銘柄を判定'
+}
+function showCoverage(parent,d){
+ if(!fullMarket(d))return
+ const c=d.coverage,details=part(parent,'details','')
+ line(details,'summary','取得・除外の詳細')
+ line(details,'p','銘柄原本 SHA-256: '+d.universeId.slice(11))
+ line(details,'p',coverageText(d))
+ line(details,'p','注文条件対象外 '+c.orderBlockedCount+'銘柄・未調整日足取得 '+c.rawReceivedCount+'銘柄')
+ for(const [reason,label] of Object.entries(excludedLabels)){
+  const symbols=c.excluded.filter(x=>x.reason===reason).map(x=>x.symbol)
+  if(symbols.length)line(details,'p',label+' '+symbols.length+'件：'+symbols.join('、'))
  }
 }
 function validateScreenOrders(d){
  if(!['ready','no_signal'].includes(d.status))return
- if(d.universeId!==screenVersion)throw Error('50銘柄の仮想注文は更新待ちです')
- checkScreen(d.checks,true)
+ checkScreen(d.checks,true,d)
  const qualified=d.checks.filter(r=>!r.failed.length&&!r.skipped).map(r=>r.symbol)
  if(qualified.length!==d.orders.length||d.orders.some((o,i)=>o?.symbol!==qualified[i]||o.failed?.length))throw Error('判定と注文の不一致')
 }
@@ -86,19 +128,20 @@ function showScreen(parent,screen){
  function filter(){
   list.replaceChildren()
   const q=input.value.trim().toLowerCase()
-  const hits=screen.filter(x=>(x.symbol+' '+issuerNames[x.symbol]).toLowerCase().includes(q))
-  for(const x of hits){
+  const hits=screen.filter(x=>(x.symbol+' '+(issuerNames[x.symbol]||'')).toLowerCase().includes(q))
+  for(const x of hits.slice(0,100)){
    const row=part(list,'div','row')
    row.style.cssText='padding:12px 0;border-bottom:1px solid #edf0f6;align-items:flex-start'
    const name=part(row,'div','')
    line(name,'strong',x.symbol)
-   part(name,'div','sub',issuerNames[x.symbol])
+   part(name,'div','sub',issuerNames[x.symbol]||'')
    const info=part(row,'div','')
    info.style.cssText='text-align:right;max-width:54%'
    part(info,'b',x.failed.length?'':'plus',(5-x.failed.length)+' / 5')
-   part(info,'div','sub',x.failed.length?'未達　'+x.failed.map(k=>gateLabels[k]).join('・'):'全条件を通過')
+   part(info,'div','sub',x.blocked?skipLabels[x.blocked]:x.failed.length?'未達　'+x.failed.map(k=>gateLabels[k]).join('・'):'全条件を通過')
   }
   if(!hits.length)line(list,'p','該当する銘柄はありません')
+  if(hits.length>100)line(list,'p','全'+hits.length+'件のうち先頭100件を表示。検索で絞り込めます。')
  }
  input.oninput=filter
  input.value=''
@@ -122,7 +165,7 @@ const el=id=>document.getElementById(id);let loadGeneration=0;async function loa
  el('status').textContent=d.status==='no_signal'?'本日は見送り':'仮想注文 '+d.orders.length+'件'
  el('hint').textContent=(d.externalCoverage===1?'':'暫定判定　')+(d.status==='no_signal'?d.checks.some(x=>x.skipped)?'保有・資金条件で見送り':'全'+d.checks.length+'銘柄が条件未達':d.checks.length+'銘柄を判定')+'　'+d.priceDate.slice(5).replace('-','/')+' 終値基準'
 }
-if(d.verification&&d.status!=='no_signal'){const p=document.createElement('p');p.textContent=d.verification;el('orders').append(p);}if(d.status==='no_signal'&&Array.isArray(d.checks)){const labels={trend:'トレンド',dip:'押し目',rebound:'反発',atr:'値動き',volume:'出来高'};const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='仮想注文の見送り理由 ('+d.checks.length+'件)';details.append(summary);for(const c of d.checks){const p=document.createElement('p');p.textContent=c.symbol+' USD '+c.close+'：'+(c.skipped?skipLabels[c.skipped]:c.failed.map(k=>labels[k]||k).join('・'));details.append(p);}if(d.verification)line(details,'p',d.verification)
+if(fullMarket(d)&&['ready','no_signal'].includes(d.status)){line(el('orders'),'p',coverageText(d));showCoverage(el('orders'),d)}if(d.verification&&d.status!=='no_signal'){const p=document.createElement('p');p.textContent=d.verification;el('orders').append(p);}if(d.status==='no_signal'&&Array.isArray(d.checks)){const labels={trend:'トレンド',dip:'押し目',rebound:'反発',atr:'値動き',volume:'出来高'};const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='仮想注文の見送り理由 ('+d.checks.length+'件)';details.append(summary);for(const c of d.checks.slice(0,100)){const p=document.createElement('p');p.textContent=c.symbol+' USD '+c.close+'：'+(c.skipped?skipLabels[c.skipped]:c.failed.map(k=>labels[k]||k).join('・'));details.append(p);}if(d.checks.length>100)line(details,'p','先頭100件を表示。研究候補欄で全判定銘柄を検索できます。');if(d.verification)line(details,'p',d.verification)
 el('orders').append(details);}if(d.status!=='ready')return;for(const o of d.orders)quote(el('orders'),o)}catch(e){if(generation!==loadGeneration)return;displayedSnapshot=null;el('orders').replaceChildren();resetTitle();el('status').textContent=e.message.includes('更新待ち')?'仮想注文を更新中':'判定を確認できません';if(el('hint'))el('hint').textContent=e.message;waitingForOrders=e.message.includes('更新待ち');showPendingScreen()}}el('refresh').onclick=load;if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('PWA registration failed',e));showHistory();setInterval(expireCurrent,1000);document.addEventListener('visibilitychange',expireCurrent);window.addEventListener('pageshow',expireCurrent);
 
 const panel=el('research')||document.createElement('section')
@@ -136,14 +179,13 @@ function showPendingScreen(){
  el('hint').textContent=screen.length+'銘柄を判定　仮想注文は更新待ち'
 }
 function verifyResearch(d){
- if(d?.paperOnly!==true||!Array.isArray(d.candidates)||d.candidates.length!==3)throw Error('候補データ不備')
- if(d.universeId!==screenVersion)throw Error('対象銘柄の更新待ち')
- checkScreen(d.screen,false)
+ if(d?.paperOnly!==true||!Array.isArray(d.candidates)||(fullMarket(d)?d.candidates.length>3:d.candidates.length!==3))throw Error('候補データ不備')
+ checkScreen(d.screen,false,d)
  const snapshot={status:'ready',session:d.session,priceDate:d.priceDate,orders:d.candidates}
- validateOrders(snapshot)
+ if(snapshot.orders.length)validateOrders(snapshot)
  for(const o of snapshot.orders){
    const match=d.screen.find(r=>r.symbol===o.symbol)
-   if(!match||JSON.stringify(o.failed)!==JSON.stringify(match.failed))throw Error('候補と判定の不一致')
+   if(!match||match.blocked||JSON.stringify(o.failed)!==JSON.stringify(match.failed))throw Error('候補と判定の不一致')
    if(!Array.isArray(o.failed)||new Set(o.failed).size!==o.failed.length||
       o.failed.some(k=>!['trend','dip','rebound','atr','volume'].includes(k)))throw Error('条件データ不備')
  }
@@ -170,10 +212,11 @@ async function loadResearch(id){
   const top=part(panel,'div','row')
   line(top,'h2','研究候補 上位3銘柄')
   line(top,'small',data.priceDate.slice(5).replace('-','/')+' 終値基準・米ドル')
-  part(panel,'p','sub',data.screen.length+'銘柄を判定 · 全条件通過 '+data.screen.filter(r=>!r.failed.length).length+'銘柄。仮想注文の有無は上の判定欄で確認できます。')
+  part(panel,'p','sub',coverageText(data)+' · 全条件通過 '+data.screen.filter(r=>!r.failed.length).length+'銘柄。仮想注文の有無は上の判定欄で確認できます。')
   const grid=part(panel,'div','grid')
   for(const o of data.candidates)quote(grid,o)
   showScreen(panel,data.screen)
+  showCoverage(panel,data)
   const info=part(panel,'details','')
   line(info,'summary','計算条件と想定損益について')
   line(info,'p','保有なしで100万円を3等分。1ドル150円、売買費用は片道0.6%と仮定。買い指値で約定し、利確または損切の価格で決済した場合の試算です。実際の損失は表示額を超えることがあります。')
@@ -183,7 +226,7 @@ async function loadResearch(id){
 }
 function expireResearch(){
  if(!researchSnapshot)return
- try{verifyResearch(researchSnapshot)}catch(e){researchSnapshot=null;if(waitingForOrders){resetTitle();el('status').textContent=e.message}panel.textContent='研究候補　'+e.message}
+ try{const now=new Date();const snapshot={status:'ready',session:researchSnapshot.session,priceDate:researchSnapshot.priceDate};checkFreshness(snapshot,new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'}).format(now));checkMarketOpen(snapshot,now)}catch(e){researchSnapshot=null;if(waitingForOrders){resetTitle();el('status').textContent=e.message}panel.textContent='研究候補　'+e.message}
 }
 setInterval(expireResearch,1000)
 document.addEventListener('visibilitychange',expireResearch)
@@ -243,3 +286,4 @@ async function refreshReview(id){
  }catch{if(id===loadGeneration)reviewBox.textContent='振り返りデータ未取得'}
 }
 load()
+
