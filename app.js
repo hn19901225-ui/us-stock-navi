@@ -1,3 +1,110 @@
+// Frozen US50 screen. Never infer the expected list from a partial network response.
+const issuerNames=Object.freeze({
+ "NVDA": "NVIDIA",
+ "MU": "Micron Technology",
+ "AMD": "Advanced Micro Devices",
+ "AAPL": "Apple",
+ "SPCX": "SpaceX",
+ "TSLA": "Tesla",
+ "MSFT": "Microsoft",
+ "AMZN": "Amazon",
+ "AVGO": "Broadcom",
+ "SNDK": "Sandisk",
+ "GOOGL": "Alphabet",
+ "META": "Meta Platforms",
+ "INTC": "Intel",
+ "TSM": "TSMC",
+ "LLY": "Eli Lilly and Company",
+ "MRVL": "Marvell Technology",
+ "PANW": "Palo Alto Networks",
+ "ORCL": "Oracle",
+ "PLTR": "Palantir Technologies",
+ "DELL": "Dell Technologies",
+ "CRWD": "CrowdStrike Holdings",
+ "WMT": "Walmart",
+ "BE": "Bloom Energy",
+ "GEV": "GE Vernova",
+ "V": "Visa Inc.",
+ "COST": "Costco Wholesale",
+ "NBIS": "Nebius Group",
+ "CSCO": "Cisco Systems",
+ "CRWV": "CoreWeave",
+ "MSTR": "Strategy",
+ "JPM": "JPMorgan Chase",
+ "AMAT": "Applied Materials",
+ "LRCX": "Lam Research",
+ "ASML": "ASML Holding",
+ "LITE": "Lumentum Holdings",
+ "NFLX": "Netflix",
+ "JNJ": "Johnson & Johnson",
+ "XOM": "ExxonMobil",
+ "TXN": "Texas Instruments",
+ "STX": "Seagate Technology Holdings",
+ "APP": "AppLovin",
+ "GS": "Goldman Sachs",
+ "BAC": "Bank of America",
+ "SNOW": "Snowflake",
+ "MRNA": "Moderna",
+ "COHR": "Coherent",
+ "WDC": "Western Digital",
+ "ADI": "Analog Devices",
+ "KO": "The Coca-Cola Company",
+ "NET": "Cloudflare"
+})
+const screenedNames=Object.keys(issuerNames)
+const screenVersion='us50-v1'
+const gateLabels={trend:'トレンド',dip:'押し目',rebound:'反発',atr:'値動き',volume:'出来高'}
+const skipLabels={held:'保有中',slots:'保有枠の上限',budget:'資金・費用条件'}
+function checkScreen(rows,official){
+ if(!Array.isArray(rows)||rows.length!==screenedNames.length)throw Error('判定銘柄不足')
+ const seen=new Set()
+ for(const r of rows){
+  if(!r||!screenedNames.includes(r.symbol)||seen.has(r.symbol)||!Array.isArray(r.failed)||r.failed.length!==new Set(r.failed).size||
+     r.failed.some(k=>typeof k!=='string'||!Object.hasOwn(gateLabels,k))||
+     (official&&(!Number.isFinite(r.close)||r.close<=0||('match' in r&&r.match!==true)))||
+     ('skipped' in r&&(!official||r.failed.length||!Object.hasOwn(skipLabels,r.skipped))))throw Error('判定データ異常')
+  seen.add(r.symbol)
+ }
+}
+function validateScreenOrders(d){
+ if(!['ready','no_signal'].includes(d.status))return
+ if(d.universeId!==screenVersion)throw Error('50銘柄の仮想注文は更新待ちです')
+ checkScreen(d.checks,true)
+ const qualified=d.checks.filter(r=>!r.failed.length&&!r.skipped).map(r=>r.symbol)
+ if(qualified.length!==d.orders.length||d.orders.some((o,i)=>o?.symbol!==qualified[i]||o.failed?.length))throw Error('判定と注文の不一致')
+}
+function showScreen(parent,screen){
+ const details=part(parent,'details','')
+ line(details,'summary','対象'+screen.length+'銘柄の判定を見る')
+ const input=part(details,'input','')
+ input.type='search'
+ input.placeholder='銘柄コード・企業名で検索'
+ input.setAttribute('aria-label',input.placeholder)
+ input.style.cssText='width:100%;font:inherit;font-size:16px;border:1px solid #d5dcea;border-radius:12px;padding:11px 14px;margin:5px 0 10px'
+ const list=part(details,'div','')
+ list.style.cssText='max-height:380px;overflow:auto;background:white;border-radius:14px;padding:0 14px'
+ function filter(){
+  list.replaceChildren()
+  const q=input.value.trim().toLowerCase()
+  const hits=screen.filter(x=>(x.symbol+' '+issuerNames[x.symbol]).toLowerCase().includes(q))
+  for(const x of hits){
+   const row=part(list,'div','row')
+   row.style.cssText='padding:12px 0;border-bottom:1px solid #edf0f6;align-items:flex-start'
+   const name=part(row,'div','')
+   line(name,'strong',x.symbol)
+   part(name,'div','sub',issuerNames[x.symbol])
+   const info=part(row,'div','')
+   info.style.cssText='text-align:right;max-width:54%'
+   part(info,'b',x.failed.length?'':'plus',(5-x.failed.length)+' / 5')
+   part(info,'div','sub',x.failed.length?'未達　'+x.failed.map(k=>gateLabels[k]).join('・'):'全条件を通過')
+  }
+  if(!hits.length)line(list,'p','該当する銘柄はありません')
+ }
+ input.oninput=filter
+ input.value=''
+ filter()
+}
+function requestSignal(api=typeof AbortSignal==='undefined'?undefined:AbortSignal){return typeof api?.timeout==='function'?api.timeout(12000):undefined;}
 function statusLabel(d){const label={ready:'注文候補',no_signal:'全銘柄見送り',error:'取得エラー',unavailable:'未連携'}[d.status];return ['ready','no_signal'].includes(d.status)&&d.externalCoverage!==1?'暫定・'+label:label;}
 // NYSE scheduled full-day closures for 2026 and 2027; fail closed outside coverage.
 const closures=new Set(['2026-01-01','2026-01-19','2026-02-16','2026-04-03','2026-05-25','2026-06-19','2026-07-03','2026-09-07','2026-11-26','2026-12-25','2027-01-01','2027-01-18','2027-02-15','2027-03-26','2027-05-31','2027-06-18','2027-07-05','2027-09-06','2027-11-25','2027-12-24']);
@@ -6,27 +113,30 @@ function checkMarketOpen(d,now){if(!['ready','no_signal'].includes(d.status))ret
 function checkProfitSigns(o){return Number.isFinite(o.netProfitJPY)&&o.netProfitJPY>0&&Number.isFinite(o.netLossJPY)&&o.netLossJPY<0;}
 function validDate(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const t=Date.parse(s+'T00:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===s;}
 function checkFreshness(d,today){if(!['ready','no_signal'].includes(d.status))return; if(!validDate(d.session)||!validDate(d.priceDate)||d.priceDate>=d.session)throw Error('取引日・株価基準日異常');if(d.session<today)throw Error('過去の注文情報・発注不可');if(d.session!==today)throw Error('本日の取引日ではありません・発注不可');if(d.priceDate>today)throw Error('未来の株価基準日・再取得必要');if(previousSession(d.session)!==d.priceDate)throw Error('直前取引日の株価ではありません・再取得必要');const ahead=(Date.parse(d.session)-Date.parse(today))/86400000;if(ahead>4)throw Error('取引日が遠すぎる');}
-function validateNoSignal(d){if(d.status!=='no_signal')return;const expected=['AAPL','AMD','AMZN','COST','GOOGL','JPM','META','MSFT','NVDA','TSLA','WMT','XOM'];const gates=['trend','dip','rebound','atr','volume'];if(!Array.isArray(d.checks)||d.checks.length!==expected.length)throw Error('判定銘柄不足・再取得必要');const seen=new Set();for(const c of d.checks){if(!c||!expected.includes(c.symbol)||seen.has(c.symbol)||!Number.isFinite(c.close)||c.close<=0||!Array.isArray(c.failed)||!c.failed.length||new Set(c.failed).size!==c.failed.length||c.failed.some(k=>!gates.includes(k))||('match' in c&&c.match!==true))throw Error('見送り判定異常・再取得必要');seen.add(c.symbol);}}
-function validateOrders(d){validateNoSignal(d);if(d.status==='ready'){if(!d.orders.length||d.orders.length>3)throw Error('注文件数異常');const seen=new Set();for(const o of d.orders){if(!o||typeof o.symbol!=='string'||!/^[A-Z][A-Z0-9.-]{0,9}$/.test(o.symbol)||seen.has(o.symbol)||!Number.isSafeInteger(o.shares)||o.shares<=0||![o.buy,o.takeProfit,o.stopLoss,o.netProfitJPY,o.netLossJPY].every(Number.isFinite)||!checkProfitSigns(o)||!(o.stopLoss>0&&o.stopLoss<o.buy&&o.buy<o.takeProfit))throw Error('注文データ異常');seen.add(o.symbol)}}else if(d.orders.length)throw Error('判定と注文の不一致');return true;}
+function validateOrders(d){if(d.status==='ready'){if(!d.orders.length||d.orders.length>3)throw Error('注文件数異常');const seen=new Set();for(const o of d.orders){if(!o||typeof o.symbol!=='string'||!/^[A-Z][A-Z0-9.-]{0,9}$/.test(o.symbol)||seen.has(o.symbol)||!Number.isSafeInteger(o.shares)||o.shares<=0||![o.buy,o.takeProfit,o.stopLoss,o.netProfitJPY,o.netLossJPY].every(Number.isFinite)||!checkProfitSigns(o)||!(o.stopLoss>0&&o.stopLoss<o.buy&&o.buy<o.takeProfit))throw Error('注文データ異常');seen.add(o.symbol)}}else if(d.orders.length)throw Error('判定と注文の不一致');return true;}
 function rememberSnapshot(d,storage){if(!['ready','no_signal'].includes(d.status)||!/^\d{4}-\d{2}-\d{2}$/.test(d.session||'')||!Array.isArray(d.orders))return [];let rows=[];try{rows=JSON.parse(storage.getItem('navi-history-v1')||'[]');if(!Array.isArray(rows))rows=[];}catch{}rows=rows.filter(x=>x&&x.session!==d.session);rows.push({session:d.session,priceDate:d.priceDate,status:d.status,externalCoverage:d.externalCoverage,orders:d.orders});rows.sort((a,b)=>b.session.localeCompare(a.session));rows=rows.slice(0,90);storage.setItem('navi-history-v1',JSON.stringify(rows));return rows;}function showHistory(){const target=el('history');if(!target)return;target.replaceChildren();try{const rows=JSON.parse(localStorage.getItem('navi-history-v1')||'[]');for(const d of rows){const p=document.createElement('p');p.textContent=d.session+' / '+(d.externalCoverage!==1?'暫定・':'')+(d.status==='no_signal'?'見送り':d.orders.map(o=>o.symbol+' '+o.shares+'株').join('、'));target.append(p);}if(!rows.length)target.textContent='履歴なし';}catch{target.textContent='履歴を取得できません';}}
 function expireDisplayed(snapshot,now,check,clear){if(!snapshot)return false;try{check(snapshot,now);return false}catch(e){clear(e.message);return true}}
 let displayedSnapshot=null;function expireCurrent(){if(expireDisplayed(displayedSnapshot,new Date(),(d,n)=>{const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(n);checkFreshness(d,today);checkMarketOpen(d,n)},message=>{el('orders').replaceChildren();resetTitle();el('status').textContent=message;}))displayedSnapshot=null;}
-const el=id=>document.getElementById(id);let loadGeneration=0;async function load(){const generation=++loadGeneration;loadResearch(generation);refreshReview(generation);displayedSnapshot=null;el('orders').replaceChildren();resetTitle();el('status').textContent='判定を確認中';try{const r=await fetch('orders.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(generation!==loadGeneration)return;if(!['ready','no_signal','error','unavailable'].includes(d.status)||!Array.isArray(d.orders))throw Error('invalid schema');validateOrders(d);el('status').textContent=(d.session||'対象日未確定')+' / '+statusLabel(d)+' / 株価基準日 '+(d.priceDate||'未確認');const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());checkFreshness(d,today);checkMarketOpen(d,new Date());displayedSnapshot=d;try{rememberSnapshot(d,localStorage);showHistory();}catch{}if(el('hint')&&['ready','no_signal'].includes(d.status)){
+const el=id=>document.getElementById(id);let loadGeneration=0;async function load(){const generation=++loadGeneration;loadResearch(generation);refreshReview(generation);displayedSnapshot=null;el('orders').replaceChildren();resetTitle();el('status').textContent='判定を確認中';try{const r=await fetch('orders.json',{cache:'no-store',signal:requestSignal()});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(generation!==loadGeneration)return;if(!['ready','no_signal','error','unavailable'].includes(d.status)||!Array.isArray(d.orders))throw Error('invalid schema');validateOrders(d);validateScreenOrders(d);el('status').textContent=(d.session||'対象日未確定')+' / '+statusLabel(d)+' / 株価基準日 '+(d.priceDate||'未確認');const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());checkFreshness(d,today);checkMarketOpen(d,new Date());displayedSnapshot=d;try{rememberSnapshot(d,localStorage);showHistory();}catch{}if(el('hint')&&['ready','no_signal'].includes(d.status)){
  el('today').textContent=d.session.replaceAll('-',' / ')+'　米国市場'
  el('status').textContent=d.status==='no_signal'?'本日は見送り':'仮想注文 '+d.orders.length+'件'
- el('hint').textContent=(d.externalCoverage===1?'':'暫定判定　')+(d.status==='no_signal'?'全12銘柄が条件未達':'全条件を満たした銘柄')+'　'+d.priceDate.slice(5).replace('-','/')+' 終値基準'
+ el('hint').textContent=(d.externalCoverage===1?'':'暫定判定　')+(d.status==='no_signal'?d.checks.some(x=>x.skipped)?'保有・資金条件で見送り':'全'+d.checks.length+'銘柄が条件未達':d.checks.length+'銘柄を判定')+'　'+d.priceDate.slice(5).replace('-','/')+' 終値基準'
 }
-if(d.verification&&d.status!=='no_signal'){const p=document.createElement('p');p.textContent=d.verification;el('orders').append(p);}if(d.status==='no_signal'&&Array.isArray(d.checks)){const labels={trend:'トレンド',dip:'押し目',rebound:'反発',atr:'値動き',volume:'出来高'};const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='全銘柄の見送り理由 ('+d.checks.length+'件)';details.append(summary);for(const c of d.checks){const p=document.createElement('p');p.textContent=c.symbol+' USD '+c.close+'：'+c.failed.map(k=>labels[k]||k).join('・');details.append(p);}if(d.verification)line(details,'p',d.verification)
-el('orders').append(details);}if(d.status!=='ready')return;for(const o of d.orders)quote(el('orders'),o)}catch(e){if(generation!==loadGeneration)return;displayedSnapshot=null;el('orders').replaceChildren();resetTitle();el('status').textContent='判定を確認できません';if(el('hint'))el('hint').textContent=e.message}}el('refresh').onclick=load;if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('PWA registration failed',e));showHistory();setInterval(expireCurrent,1000);document.addEventListener('visibilitychange',expireCurrent);window.addEventListener('pageshow',expireCurrent);
+if(d.verification&&d.status!=='no_signal'){const p=document.createElement('p');p.textContent=d.verification;el('orders').append(p);}if(d.status==='no_signal'&&Array.isArray(d.checks)){const labels={trend:'トレンド',dip:'押し目',rebound:'反発',atr:'値動き',volume:'出来高'};const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='仮想注文の見送り理由 ('+d.checks.length+'件)';details.append(summary);for(const c of d.checks){const p=document.createElement('p');p.textContent=c.symbol+' USD '+c.close+'：'+(c.skipped?skipLabels[c.skipped]:c.failed.map(k=>labels[k]||k).join('・'));details.append(p);}if(d.verification)line(details,'p',d.verification)
+el('orders').append(details);}if(d.status!=='ready')return;for(const o of d.orders)quote(el('orders'),o)}catch(e){if(generation!==loadGeneration)return;displayedSnapshot=null;el('orders').replaceChildren();resetTitle();el('status').textContent=e.message.includes('更新待ち')?'仮想注文を更新中':'判定を確認できません';if(el('hint'))el('hint').textContent=e.message}}el('refresh').onclick=load;if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('PWA registration failed',e));showHistory();setInterval(expireCurrent,1000);document.addEventListener('visibilitychange',expireCurrent);window.addEventListener('pageshow',expireCurrent);
 
 const panel=el('research')||document.createElement('section')
 if(!el('research'))el('status').parentElement.after(panel)
 let researchSnapshot=null
 function verifyResearch(d){
  if(d?.paperOnly!==true||!Array.isArray(d.candidates)||d.candidates.length!==3)throw Error('候補データ不備')
+ if(d.universeId!==screenVersion)throw Error('対象銘柄の更新待ち')
+ checkScreen(d.screen,false)
  const snapshot={status:'ready',session:d.session,priceDate:d.priceDate,orders:d.candidates}
  validateOrders(snapshot)
  for(const o of snapshot.orders){
+   const match=d.screen.find(r=>r.symbol===o.symbol)
+   if(!match||JSON.stringify(o.failed)!==JSON.stringify(match.failed))throw Error('候補と判定の不一致')
    if(!Array.isArray(o.failed)||new Set(o.failed).size!==o.failed.length||
       o.failed.some(k=>!['trend','dip','rebound','atr','volume'].includes(k)))throw Error('条件データ不備')
  }
@@ -44,18 +154,19 @@ async function loadResearch(id){
  researchSnapshot=null
  panel.textContent='研究候補を確認中'
  try{
-  const res=await fetch('research.json',{cache:'no-store',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(12000):undefined})
+  const res=await fetch('research.json',{cache:'no-store',signal:requestSignal()})
   if(!res.ok)throw Error('HTTP '+res.status)
   const data=await res.json()
   if(id!==loadGeneration)return
   verifyResearch(data)
   panel.replaceChildren()
   const top=part(panel,'div','row')
-  line(top,'h2','研究候補')
+  line(top,'h2','研究候補 上位3銘柄')
   line(top,'small',data.priceDate.slice(5).replace('-','/')+' 終値基準・米ドル')
-  part(panel,'p','sub','条件の達成数が多い順に3銘柄を表示。仮想注文には含みません。')
+  part(panel,'p','sub',data.screen.length+'銘柄を判定 · 全条件通過 '+data.screen.filter(r=>!r.failed.length).length+'銘柄。仮想注文の有無は上の判定欄で確認できます。')
   const grid=part(panel,'div','grid')
   for(const o of data.candidates)quote(grid,o)
+  showScreen(panel,data.screen)
   const info=part(panel,'details','')
   line(info,'summary','計算条件と想定損益について')
   line(info,'p','保有なしで100万円を3等分。1ドル150円、売買費用は片道0.6%と仮定。買い指値で約定し、利確または損切の価格で決済した場合の試算です。実際の損失は表示額を超えることがあります。')
@@ -79,7 +190,7 @@ function part(parent,tag,cls,text){
  return child
 }
 function quote(grid,o){
- const names={AAPL:'Apple',AMD:'Advanced Micro Devices',AMZN:'Amazon',COST:'Costco',GOOGL:'Alphabet',JPM:'JPMorgan Chase',META:'Meta Platforms',MSFT:'Microsoft',NVDA:'NVIDIA',TSLA:'Tesla',WMT:'Walmart',XOM:'ExxonMobil'}
+ const names=issuerNames
  const labels={trend:'トレンド',dip:'押し目',rebound:'反発',atr:'値動き',volume:'出来高'}
  const card=part(grid,'article',''),head=part(card,'div','ticker')
  const tile=part(head,'span','logo',({META:'∞',XOM:'X',JPM:'J.P.'})[o.symbol]||o.symbol[0])
@@ -97,7 +208,7 @@ function quote(grid,o){
  line(net,'small','費用込損益')
  part(net,'b','plus','+¥'+o.netProfitJPY.toLocaleString('ja-JP'))
  part(net,'b','minus','−¥'+Math.abs(o.netLossJPY).toLocaleString('ja-JP'))
- if(o.failed)part(card,'p','miss',o.failed.length?'未達　'+o.failed.map(k=>labels[k]).join('・'):'全条件を通過')
+ if(o.failed)part(card,'p',o.failed.length?'miss':'plus',o.failed.length?'未達　'+o.failed.map(k=>labels[k]).join('・'):'全条件を通過')
 }
 // Review is separate from paper fills and performance.
 const reviewBox=part(document.createElement('div'),'section','box')
@@ -105,7 +216,7 @@ panel.after(reviewBox)
 async function refreshReview(id){
  reviewBox.textContent='前回の研究候補を確認中'
  try{
- const res=await fetch('review.json',{cache:'no-store',signal:AbortSignal.timeout(12000)})
+ const res=await fetch('review.json',{cache:'no-store',signal:requestSignal()})
  if(!res.ok)throw Error()
  const {session,items}=await res.json()
  if(id!==loadGeneration)return
