@@ -271,10 +271,10 @@ async function refreshReview(id){
  if(!res.ok)throw Error()
  const {session,items}=await res.json()
  if(id!==loadGeneration)return
- if(!previousSession(session)||Date.parse(session+'T20:00:00Z')>Date.now()||!Array.isArray(items)||items.length!==3||new Set(items.map(x=>x.symbol)).size!==3||items.some(x=>!/^[A-Z]{1,6}$/.test(x.symbol)||![x.buy,x.low].every(v=>Number.isFinite(v)&&v>0)))throw Error()
+ if(!previousSession(session)||Date.parse(session+'T20:00:00Z')>Date.now()||!Array.isArray(items)||items.length>3||new Set(items.map(x=>x?.symbol)).size!==items.length||items.some(x=>!x||typeof x.symbol!=='string'||!/^[A-Z]{1,6}$/.test(x.symbol)||![x.buy,x.low].every(v=>Number.isFinite(v)&&v>0)))throw Error()
  reviewBox.replaceChildren()
  line(reviewBox,'h2',session.slice(5).replace('-','/')+' 研究候補の振り返り')
- line(reviewBox,'p','買い指値に到達　'+items.filter(x=>x.low<=x.buy).length+' / 3銘柄')
+ line(reviewBox,'p','買い指値に到達　'+items.filter(x=>x.low<=x.buy).length+' / '+items.length+'銘柄')
  for(const x of items){
  const row=part(reviewBox,'div','row')
  row.style.cssText='padding:12px 0;border-bottom:1px solid #e1e5ef;flex-wrap:wrap'
