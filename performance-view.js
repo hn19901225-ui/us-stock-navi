@@ -1,3 +1,4 @@
+function accountFreshness(asOf,expected){return asOf<expected?'（前回集計・更新待ち）':'';}
 function validatePositions(positions){
  const seen=new Set();
  for(const p of positions){
@@ -40,7 +41,8 @@ function performanceData(d){if(!d||typeof d!=='object')throw Error('成績デー
  row(+month.slice(-2)+'月の決済損益',money(s.netJPY))
  row('決済数 / 勝率',s.closed+' 件 / '+(s.winRate===null?'—':(100*s.winRate).toFixed(1)+'%'))
  row('目標達成率',(100*s.netJPY/s.targetJPY).toFixed(1)+'%')
- status.textContent=d.start+' 開始 · '+d.asOf+' 終了時点（米国）'
+ const expected=new Date(); expected.setUTCDate(expected.getUTCDate()-4);
+ status.textContent=d.start+' 開始 · '+d.asOf+' 終了時点（米国）'+accountFreshness(d.asOf,expected.toISOString().slice(0,10))
  const note=document.createElement('small')
  note.textContent='仮想注文のみ集計。1ドル150円、売買費用は片道0.6%で試算。'
  out.replaceChildren(dl,note)
