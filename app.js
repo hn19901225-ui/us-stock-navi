@@ -91,6 +91,7 @@ function checkScreen(rows,official,d={universeId:screenVersion}){
   if([...missing,...rawMissing].some(x=>!seen.has(x))||c.excluded.filter(e=>e.reason==='missing_sip_daily').length!==missing.size)throw Error('欠損銘柄不一致')
   const blocked=rows.filter(r=>official?['raw_price_unverified','unsupported_order_symbol','budget_or_net_pnl'].includes(r.skipped):r.blocked).length
   if(blocked!==c.orderBlockedCount)throw Error('注文対象外件数不一致')
+  if(rows.some(r=>rawMissing.has(r.symbol)&&(official?r.skipped:r.blocked)!=='raw_price_unverified'))throw Error('未調整日足欠損と注文対象外の不一致')
  }
 }
 function coverageText(d){
