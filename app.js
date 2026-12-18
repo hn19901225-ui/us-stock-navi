@@ -60,7 +60,7 @@ const fullMarket=d=>/^alpaca-sip-[a-f0-9]{64}$/.test(d.universeId||'')
 function checkScreen(rows,official,d={universeId:screenVersion}){
  const full=fullMarket(d)
  if(!full&&d.universeId!==screenVersion)throw Error('対象銘柄の更新待ち')
- if(!Array.isArray(rows)||(!full&&rows.length!==screenedNames.length))throw Error('判定銘柄不足')
+ if(!Array.isArray(rows)||(!full&&rows.length!==screenedNames.length)||(full&&rows.length===0))throw Error('判定銘柄不足')
  const seen=new Set()
  const symbol=s=>typeof s==='string'&&/^[A-Z0-9][A-Z0-9.\/-]{0,19}$/.test(s)
  for(const r of rows){
