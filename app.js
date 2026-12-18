@@ -83,6 +83,7 @@ function checkScreen(rows,official,d={universeId:screenVersion}){
     c.coveragePct<99.5||100*c.rawReceivedCount/c.expectedCount<99.5)throw Error('全市場取得件数の不一致')
   const missing=new Set(c.missing),rawMissing=new Set(c.rawMissing)
   if(missing.size!==c.missing.length||rawMissing.size!==c.rawMissing.length)throw Error('欠損銘柄重複')
+  if(c.evaluatedCount>c.receivedCount||c.orderBlockedCount>c.evaluatedCount)throw Error('全市場判定件数の不一致')
   for(const e of c.excluded){
    if(!e||!symbol(e.symbol)||seen.has(e.symbol)||!Object.hasOwn(excludedLabels,e.reason)||
     (e.reason==='missing_sip_daily')!==missing.has(e.symbol))throw Error('除外データ異常')
