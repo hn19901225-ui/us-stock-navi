@@ -38,3 +38,27 @@ a.ok(Math.abs(q.rate - 20/780*100)<1e-10)
 a.equal(q.rows[2].value,null)
 a.equal(q.rows[2].pnl,null)
 a.equal(q.rows[2].rate,null)
+
+ // Browser-path regression: personal holdings must never be included in quote requests.
+ const vm=require('node:vm')
+ const nodes=new Map(), requests=[]
+ class Node {
+  children=[]; value=''; hidden=false;
+  append(n){this.children.push(n)}
+  replaceChildren(){this.children=[]}
+  setAttribute(){}
+  addEventListener(k,fn){this[k]=fn}
+  reset(){for(const k of ['pf-symbol','pf-shares','pf-price'])get(k).value=''}
+  focus(){}
+ }
+ const get=k=>{if(!nodes.has(k))nodes.set(k,new Node());return nodes.get(k)}
+ const browser={document:{getElementById:get,createElement:()=>new Node(),addEventListener(){}},localStorage:storage,addEventListener(){},confirm:()=>true,fetch:async (...args)=>{requests.push(args);return {ok:true,json:async()=>prices}}}
+ raw=null
+ vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../portfolio.js'),'utf8'),{window:browser})
+ get('pf-symbol').value='AAPL';get('pf-shares').value='17';get('pf-price').value='123.45'
+ get('pf-form').submit({preventDefault(){}})
+ a.equal(readLots(storage)[0].shares,17)
+ get('pf-update').onclick()
+ a.equal(requests.length,2)
+ for(const [url,options] of requests){a.equal(url,'portfolio-prices.json');a.equal(options.body,undefined);a.equal(options.method,undefined)}
+ console.log('Browser portfolio registration and quote request privacy: PASS')
