@@ -1,9 +1,1 @@
-{
-  "status": "verified",
-  "start": "2026-12-16",
-  "cash": 1000000,
-  "positions": [],
-  "records": [],
-  "asOf": "2026-12-16",
-  "equity": 1000000
-}
+{"status":"verified","start":"2026-12-16","cash":1000000,"positions":[],"records":[],"asOf":"2026-12-17","equity":1000000}
