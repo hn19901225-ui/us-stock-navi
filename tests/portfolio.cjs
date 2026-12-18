@@ -23,3 +23,8 @@ saveLots(storage,[]);a.deepEqual(readLots(storage),[]);a.equal(raw,'[]')
 a.equal(calculate([],prices.prices).rate,null)
 a.equal(calculate(lots,{}).valuedCost,0)
 a.equal(calculate(lots,{}).rate,null)
+
+// Reject malformed quotes and never count inherited properties as holdings prices.
+a.equal(calculate([{id:'x',symbol:'AAPL',shares:1,price:100}],Object.create({AAPL:110})).unpriced,1)
+a.throws(()=>verifyPrices({...prices,prices:{AAPL:-1}},prices.session))
+a.throws(()=>verifyPrices({...prices,prices:{AAPL:'110'}},prices.session))
