@@ -26,7 +26,7 @@ function saveLots(storage,rows){storage.setItem(KEY,JSON.stringify(rows))}
 function verifyPrices(p,today){
  if(!p||p.currency!=='USD'||p.source!=='Alpaca SIP raw daily close'||!/^\d{4}-\d\d-\d\d$/.test(p.priceDate)||!/^\d{4}-\d\d-\d\d$/.test(p.session)||p.priceDate>=p.session||p.priceDate>today||!p.prices||typeof p.prices!=='object'||Array.isArray(p.prices)||!Number.isInteger(p.expectedCount)||p.expectedCount<5000||!Number.isInteger(p.receivedCount)||p.receivedCount/p.expectedCount<.995||p.receivedCount>p.expectedCount)throw Error('株価データを確認できません')
  const entries=Object.entries(p.prices)
- if(entries.length>p.receivedCount||entries.some(([s,n])=>!validSymbol(s)||typeof n!=='number'||!Number.isFinite(n)||n<=0))throw Error('株価データに異常があります')
+ if(entries.length!==p.receivedCount||entries.some(([s,n])=>!validSymbol(s)||typeof n!=='number'||!Number.isFinite(n)||n<=0))throw Error('株価データに異常があります')
  return p
 }
 function calculate(lots,quotes){
@@ -34,7 +34,7 @@ function calculate(lots,quotes){
  const rows=lots.map(l=>{
   const cost=l.shares*l.price
   totalCost+=cost
-  const close=quotes&&own(quotes,l.symbol)&&typeof quotes[l.symbol]==='number'&&quotes[l.symbol]>0?quotes[l.symbol]:null
+  const close=quotes&&own(quotes,l.symbol)&&typeof quotes[l.symbol]==='number'&&Number.isFinite(quotes[l.symbol])&&quotes[l.symbol]>0?quotes[l.symbol]:null
   if(close===null){unpriced++;return {...l,cost,close:null,value:null,pnl:null,rate:null}}
   const marketValue=l.shares*close,pnl=marketValue-cost
   valuedCost+=cost;value+=marketValue
