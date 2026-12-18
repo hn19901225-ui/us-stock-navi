@@ -28,3 +28,7 @@ a.equal(calculate(lots,{}).rate,null)
 a.equal(calculate([{id:'x',symbol:'AAPL',shares:1,price:100}],Object.create({AAPL:110})).unpriced,1)
 a.throws(()=>verifyPrices({...prices,prices:{AAPL:-1}},prices.session))
 a.throws(()=>verifyPrices({...prices,prices:{AAPL:'110'}},prices.session))
+
+// A truncated map cannot claim full-market coverage; nonfinite quotes are unavailable.
+a.throws(()=>verifyPrices({...prices,prices:{AAPL:110}},prices.session))
+a.equal(calculate(lots,{AAPL:Infinity}).unpriced,lots.length)
