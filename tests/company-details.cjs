@@ -1,0 +1,36 @@
+// Run from repository root: node tests/company-details.cjs
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const read=p=>JSON.parse(fs.readFileSync(p,'utf8'))
+const p={orders:read('orders.json'),research:read('research.json'),profiles:read('company-profiles.json')}
+const dir=read('company-names.json'),ids={}
+class Element{children=[];style={};value='';isConnected=true;open=false
+ constructor(tag){this.tag=tag}append(...x){this.children.push(...x)}
+ replaceChildren(...x){this.children=x}set textContent(v){this.children=[v]}setAttribute(k,v){this[k]=v}after(){}showModal(){this.open=true}}
+const testClock=class extends Date{constructor(...args){if(!args.length)super(p.orders.session+'T11:00:00Z');else super(...args)}}
+const ctx={Date:testClock,document:{getElementById:k=>ids[k]??=new Element(k),createElement:t=>new Element(t),addEventListener(){}},navigator:{},window:{addEventListener(){}},setInterval(){},AbortSignal,fetch:async url=>({ok:true,json:async()=>({'research.json':p.research,'orders.json':p.orders,'company-names.json':dir,'company-profiles.json':p.profiles}[url]??{})})}
+vm.runInNewContext(fs.readFileSync('app.js','utf8'),ctx)
+setImmediate(async()=>{
+ const content=k=>JSON.stringify(ids[k])
+ assert.equal(dir.session,p.orders.session)
+ assert(Object.keys(dir.names).length>=p.orders.coverage.expectedCount*.95)
+ assert.match(content('research'),new RegExp(p.research.coverage.evaluatedCount+'銘柄'))
+ for(const [symbol,v] of Object.entries(p.profiles.profiles)){
+   if(p.profiles.session!==dir.session&&v.directoryLabel!==dir.names[symbol])continue
+   await ctx.openCompany(symbol)
+   assert(content('company-body').includes(v.description))
+   assert(content('company-body').includes(v.url))
+ }
+ const unknown='ZZZZZZZZZZZZZZZZZZZ'
+ await ctx.openCompany(unknown)
+ assert.match(content('company-body'),/未取得/)
+ assert.match(content('company-body'),/finance.yahoo.com/)
+ const section=ids.research.children.find(x=>x.tag==='details'),[,input,list]=section.children
+ const sample=p.research.screen.find(x=>dir.names[x.symbol]&&!p.profiles.profiles[x.symbol])
+ assert(sample)
+ input.value=sample.symbol;input.oninput()
+ assert(content('research').includes(sample.symbol+' の企業情報'))
+ await ctx.openCompany(sample.symbol)
+ assert(content('company-body').includes(dir.names[sample.symbol]))
+ assert.throws(()=>ctx.validateScreenOrders({...p.orders,checks:p.orders.checks.slice(0,50)}))
+ console.log('Company details, issuer names, unknown fallback, and full-market protection: PASS')
+})

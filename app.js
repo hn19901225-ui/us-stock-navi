@@ -57,6 +57,65 @@ const gateLabels={trend:'トレンド',dip:'押し目',rebound:'反発',atr:'値
 const skipLabels={held:'保有中',slots:'保有枠の上限',budget:'資金・費用条件',raw_price_unverified:'未調整価格未確認',unsupported_order_symbol:'注文銘柄形式非対応',budget_or_net_pnl:'資金・費用条件'}
 const excludedLabels={missing_sip_daily:'SIP日足欠損',incomplete_21_sessions:'21営業日の履歴不足',invalid_ohlcv_or_atr_levels:'OHLCVまたはATR価格条件不適合'}
 const fullMarket=d=>/^alpaca-sip-[a-f0-9]{64}$/.test(d.universeId||'')
+
+/* Issuer metadata is supplementary; pricing and order validation are unchanged. */
+let directoryData=null, profileData=null, companyPromise=null
+function validCompanySymbol(s){return typeof s==='string'&&/^[A-Z0-9][A-Z0-9.\/-]{0,19}$/.test(s)}
+function readCompanyFiles(){
+ if(companyPromise)return companyPromise
+ const get=async file=>{try{const r=await fetch(file,{cache:'no-store',signal:requestSignal()});return r.ok?await r.json():null}catch{return null}}
+ companyPromise=Promise.all([get('company-names.json'),get('company-profiles.json')]).then(([d,p])=>{
+   if(d&&validDate(d.session)&&validDate(d.priceDate)&&d.names&&typeof d.names==='object')directoryData=d
+   if(p&&validDate(p.session)&&p.profiles&&typeof p.profiles==='object')profileData=p
+ }).catch(()=>{}).finally(()=>{companyPromise=null})
+ return companyPromise
+}
+function issuerProfile(symbol){
+ const p=profileData?.profiles
+ const v=p&&Object.hasOwn(p,symbol)?p[symbol]:null
+ if(!v||typeof v.name!=='string'||typeof v.description!=='string'||!validDate(v.verified)||typeof v.url!=='string'||!v.url.startsWith('https://'))return null
+ // A current directory label is required to reuse an older profile, guarding ticker reuse.
+ if(directoryData&&profileData.session!==directoryData.session&&(!v.directoryLabel||v.directoryLabel!==directoryData.names?.[symbol]))return null
+ return v
+}
+function issuerLabel(symbol){
+ const v=issuerProfile(symbol),names=directoryData?.names
+ return v?.name||(names&&Object.hasOwn(names,symbol)&&typeof names[symbol]==='string'?names[symbol]:'')
+}
+function stockButton(parent,symbol,large=false){
+ const btn=part(parent,'button','company-symbol'+(large?' company-symbol-large':''),symbol+' ⓘ')
+ btn.type='button';btn.setAttribute('aria-label',symbol+' の企業情報')
+ btn.onclick=()=>openCompany(symbol)
+ return btn
+}
+let companyGeneration=0
+async function openCompany(symbol){
+ if(!validCompanySymbol(symbol))return
+ const dlg=el('company-dialog'),body=el('company-body'),title=el('company-title')
+ if(!dlg||!body||!title)return
+ const id=++companyGeneration
+ title.textContent=symbol
+ body.replaceChildren();part(body,'p','sub','企業情報を確認中…')
+ if(!dlg.open)dlg.showModal()
+ await readCompanyFiles()
+ if(id!==companyGeneration||!dlg.open)return
+ body.replaceChildren()
+ const p=issuerProfile(symbol),label=issuerLabel(symbol)
+ part(body,'h3','company-name',label||'企業名を確認できませんでした')
+ if(p){
+   part(body,'p','company-sector',[p.exchange,p.sector].filter(Boolean).join(' ／ '))
+   part(body,'p','company-description',p.description)
+   part(body,'p','sub','情報確認日 '+p.verified)
+ }else{
+   part(body,'p','sub',label?'上場銘柄名（Nasdaq Trader・'+directoryData.priceDate+'基準）':'上場銘柄名データが未取得です。')
+   part(body,'p','company-description','日本語の事業概要は未登録です。下の企業プロフィール・開示資料から詳細を確認できます。')
+ }
+ function external(text,url){const a=part(body,'a','company-link',text+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer'}
+ if(p)external(p.source||'出典',p.url)
+ external('企業プロフィール（Yahoo Finance）','https://finance.yahoo.com/quote/'+encodeURIComponent(symbol.replaceAll('.','-'))+'/profile/')
+ external('企業開示資料（米SEC）','https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK='+encodeURIComponent(symbol)+'&owner=exclude&count=40')
+}
+
 function checkScreen(rows,official,d={universeId:screenVersion}){
  const full=fullMarket(d)
  if(!full&&d.universeId!==screenVersion)throw Error('対象銘柄の更新待ち')
@@ -132,13 +191,13 @@ function showScreen(parent,screen){
  function filter(){
   list.replaceChildren()
   const q=input.value.trim().toLowerCase()
-  const hits=screen.filter(x=>(x.symbol+' '+(issuerNames[x.symbol]||'')).toLowerCase().includes(q))
+  const hits=screen.filter(x=>(x.symbol+' '+(issuerLabel(x.symbol)||'')).toLowerCase().includes(q))
   for(const x of hits.slice(0,100)){
    const row=part(list,'div','row')
    row.style.cssText='padding:12px 0;border-bottom:1px solid #edf0f6;align-items:flex-start'
    const name=part(row,'div','')
-   line(name,'strong',x.symbol)
-   part(name,'div','sub',issuerNames[x.symbol]||'')
+   stockButton(name,x.symbol)
+   part(name,'div','sub',issuerLabel(x.symbol))
    const info=part(row,'div','')
    info.style.cssText='text-align:right;max-width:54%'
    part(info,'b',x.failed.length?'':'plus',(5-x.failed.length)+' / 5')
@@ -150,6 +209,7 @@ function showScreen(parent,screen){
  input.oninput=filter
  input.value=''
  filter()
+ readCompanyFiles().then(()=>{if(details.isConnected)filter()})
 }
 function requestSignal(api=typeof AbortSignal==='undefined'?undefined:AbortSignal){return typeof api?.timeout==='function'?api.timeout(12000):undefined;}
 function verifiedCoverage(d){return d.externalCoverage===1||fullMarket(d)&&d.coverage?.coveragePct>=99.5&&d.coverage?.expectedCount>0&&100*d.coverage.rawReceivedCount/d.coverage.expectedCount>=99.5;}
@@ -254,7 +314,10 @@ function quote(grid,o){
  if(o.symbol==='XOM')tile.style.cssText='font:italic 900 26px Arial;color:#df1836;background:#fff0f1'
  if(o.symbol==='JPM')tile.style.cssText='font:bold 18px Georgia;color:#fff;background:#27334a'
  const name=part(head,'div','')
- line(name,'h2',o.symbol);line(name,'small',names[o.symbol]||'米国株')
+ const heading=part(name,'h2','');stockButton(heading,o.symbol,true)
+ const companyName=part(name,'small','',issuerLabel(o.symbol)||'企業情報を見る')
+ readCompanyFiles().then(()=>{companyName.textContent=issuerLabel(o.symbol)||'企業情報を見る'})
+ card.className='company-card';card.onclick=e=>{if(!e.target.closest('button,a'))openCompany(o.symbol)}
  line(head,'strong',o.shares+'株')
  const dl=part(card,'dl','prices')
  for(const [k,v,c] of [['買い指値',o.buy,''],['利確',o.takeProfit,'plus'],['損切',o.stopLoss,'minus']]){
@@ -283,7 +346,7 @@ async function refreshReview(id){
  for(const x of items){
  const row=part(reviewBox,'div','row')
  row.style.cssText='padding:12px 0;border-bottom:1px solid #e1e5ef;flex-wrap:wrap'
- line(row,'strong',x.symbol)
+ stockButton(row,x.symbol)
  line(row,'small','指値 $'+x.buy.toFixed(2)+'　安値 $'+x.low.toFixed(2))
  part(row,'b',x.low<=x.buy?'tag':'sub',x.low<=x.buy?'到達':'未達')
  }
