@@ -17,3 +17,9 @@ a.deepEqual(readLots(storage),[]);saveLots(storage,lots);a.deepEqual(readLots(st
 saveLots(storage,[{...lots[0],shares:3}]);a.equal(readLots(storage)[0].shares,3)
 raw='{"invalid":true}';a.throws(()=>readLots(storage))
 console.log('Portfolio price validation, profit/loss, duplicate lots, unavailable quotes, storage and input checks: PASS')
+
+// Deleting the final lot must persist an empty portfolio without retaining personal data.
+saveLots(storage,[]);a.deepEqual(readLots(storage),[]);a.equal(raw,'[]')
+a.equal(calculate([],prices.prices).rate,null)
+a.equal(calculate(lots,{}).valuedCost,0)
+a.equal(calculate(lots,{}).rate,null)
