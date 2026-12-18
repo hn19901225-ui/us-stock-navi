@@ -32,3 +32,9 @@ a.throws(()=>verifyPrices({...prices,prices:{AAPL:'110'}},prices.session))
 // A truncated map cannot claim full-market coverage; nonfinite quotes are unavailable.
 a.throws(()=>verifyPrices({...prices,prices:{AAPL:110}},prices.session))
 a.equal(calculate(lots,{AAPL:Infinity}).unpriced,lots.length)
+
+// Partial coverage must not dilute the return on priced holdings.
+a.ok(Math.abs(q.rate - 20/780*100)<1e-10)
+a.equal(q.rows[2].value,null)
+a.equal(q.rows[2].pnl,null)
+a.equal(q.rows[2].rate,null)
