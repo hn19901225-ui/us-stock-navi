@@ -133,5 +133,6 @@ $('pf-update').onclick=refresh
 $('refresh')?.addEventListener('click',refresh)
 root.addEventListener('pageshow',e=>{if(e.persisted)refresh()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+$('pf-submit').disabled=!storageOK
 render();refresh()
 })(typeof window!=='undefined'?window:globalThis);
