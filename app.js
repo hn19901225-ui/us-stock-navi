@@ -1,4 +1,4 @@
-// Frozen US50 screen. Never infer the expected list from a partial network response.
+// Legacy issuer labels only. Current screens use the SIP universe.
 const issuerNames=Object.freeze({
  "NVDA": "NVIDIA",
  "MU": "Micron Technology",
@@ -75,7 +75,7 @@ function checkScreen(rows,official,d={universeId:screenVersion}){
   const c=d.coverage
   if(!c||c.universeId!==d.universeId||c.source!=='alpaca_sip_historical'||c.priceDate!==d.priceDate||
     ![c.expectedCount,c.receivedCount,c.rawReceivedCount,c.evaluatedCount,c.orderBlockedCount].every(n=>Number.isSafeInteger(n)&&n>=0)||
-    !c.expectedCount||c.receivedCount>c.expectedCount||c.rawReceivedCount>c.expectedCount||c.evaluatedCount!==rows.length||
+    c.expectedCount<5000||c.receivedCount>c.expectedCount||c.rawReceivedCount>c.expectedCount||c.evaluatedCount!==rows.length||
     !Array.isArray(c.excluded)||!Array.isArray(c.missing)||!Array.isArray(c.rawMissing)||
     rows.length+c.excluded.length!==c.expectedCount||c.receivedCount+c.missing.length!==c.expectedCount||
     c.rawReceivedCount+c.rawMissing.length!==c.expectedCount||
@@ -98,7 +98,7 @@ function checkScreen(rows,official,d={universeId:screenVersion}){
 }
 function coverageText(d){
  const c=d.coverage
- return fullMarket(d)&&c?'SIP取得 '+c.receivedCount+'/'+c.expectedCount+'銘柄（'+c.coveragePct.toFixed(4)+'%）・ATR判定 '+c.evaluatedCount+'銘柄・欠損 '+c.missing.length+'・判定不可 '+c.excluded.length:d.screen?d.screen.length+'銘柄を判定':d.checks.length+'銘柄を判定'
+ return fullMarket(d)&&c?'SIP取得 '+c.receivedCount+'/'+c.expectedCount+'銘柄（'+c.coveragePct.toFixed(4)+'%）・ATR判定 '+c.evaluatedCount+'銘柄・欠損 '+c.missing.length+'・取得後の判定不可 '+(c.excluded.length-c.missing.length):d.screen?d.screen.length+'銘柄を判定':d.checks.length+'銘柄を判定'
 }
 function showCoverage(parent,d){
  if(!fullMarket(d))return
@@ -114,6 +114,7 @@ function showCoverage(parent,d){
 }
 function validateScreenOrders(d){
  if(!['ready','no_signal'].includes(d.status))return
+ if(!fullMarket(d))throw Error('全市場データの更新待ち')
  checkScreen(d.checks,true,d)
  const qualified=d.checks.filter(r=>!r.failed.length&&!r.skipped).map(r=>r.symbol)
  if(qualified.length!==d.orders.length||d.orders.some((o,i)=>o?.symbol!==qualified[i]||o.failed?.length))throw Error('判定と注文の不一致')
@@ -185,6 +186,7 @@ function showPendingScreen(){
 function verifyResearch(d){
  if(d?.paperOnly!==true||!Array.isArray(d.candidates)||(fullMarket(d)?d.candidates.length>3:d.candidates.length!==3))throw Error('候補データ不備')
  checkScreen(d.screen,false,d)
+ if(!fullMarket(d)||!previousSession(d.session)||previousSession(d.session)!==d.priceDate||d.session>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'}).format(new Date()))throw Error('全市場データの更新待ち')
  const snapshot={status:'ready',session:d.session,priceDate:d.priceDate,orders:d.candidates}
  if(snapshot.orders.length)validateOrders(snapshot)
  for(const o of snapshot.orders){
@@ -193,9 +195,7 @@ function verifyResearch(d){
    if(!Array.isArray(o.failed)||new Set(o.failed).size!==o.failed.length||
       o.failed.some(k=>!['trend','dip','rebound','atr','volume'].includes(k)))throw Error('条件データ不備')
  }
- const now=new Date()
- checkFreshness(snapshot,new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'}).format(now))
- checkMarketOpen(snapshot,now)
+
  return snapshot
 }
 function line(parent,tag,value){
@@ -214,7 +214,7 @@ async function loadResearch(id){
   verifyResearch(data)
   panel.replaceChildren()
   const top=part(panel,'div','row')
-  line(top,'h2','研究候補 上位3銘柄')
+  line(top,'h2',data.session+' 参考候補 '+data.candidates.length+'銘柄')
   line(top,'small',data.priceDate.slice(5).replace('-','/')+' 終値基準・米ドル')
   part(panel,'p','sub',coverageText(data)+' · 全条件通過 '+data.screen.filter(r=>!r.failed.length).length+'銘柄。仮想注文の有無は上の判定欄で確認できます。')
   const grid=part(panel,'div','grid')
@@ -225,12 +225,13 @@ async function loadResearch(id){
   line(info,'summary','計算条件と想定損益について')
   line(info,'p','保有なしで100万円を3等分。1ドル150円、売買費用は片道0.6%と仮定。買い指値で約定し、利確または損切の価格で決済した場合の試算です。実際の損失は表示額を超えることがあります。')
   researchSnapshot=data
+  expireResearch()
   showPendingScreen()
  }catch(e){if(id===loadGeneration)panel.textContent='研究候補を表示できません　'+e.message}
 }
 function expireResearch(){
  if(!researchSnapshot)return
- try{const now=new Date();const snapshot={status:'ready',session:researchSnapshot.session,priceDate:researchSnapshot.priceDate};checkFreshness(snapshot,new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'}).format(now));checkMarketOpen(snapshot,now)}catch(e){researchSnapshot=null;if(waitingForOrders){resetTitle();el('status').textContent=e.message}panel.textContent='研究候補　'+e.message}
+ try{const now=new Date();const snapshot={status:'ready',session:researchSnapshot.session,priceDate:researchSnapshot.priceDate};checkFreshness(snapshot,new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'}).format(now));checkMarketOpen(snapshot,now)}catch(e){researchSnapshot=null;part(panel,'p','miss','過去の判定・発注不可　'+e.message)}
 }
 setInterval(expireResearch,1000)
 document.addEventListener('visibilitychange',expireResearch)
