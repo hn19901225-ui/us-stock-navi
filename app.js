@@ -65,8 +65,8 @@ function readCompanyFiles(){
  if(companyPromise)return companyPromise
  const get=async file=>{try{const r=await fetch(file,{cache:'no-store',signal:requestSignal()});return r.ok?await r.json():null}catch{return null}}
  companyPromise=Promise.all([get('company-names.json'),get('company-profiles.json')]).then(([d,p])=>{
-   if(d&&validDate(d.session)&&validDate(d.priceDate)&&d.names&&typeof d.names==='object')directoryData=d
-   if(p&&validDate(p.session)&&p.profiles&&typeof p.profiles==='object')profileData=p
+   directoryData=d&&validDate(d.session)&&validDate(d.priceDate)&&d.names&&typeof d.names==='object'&&!Array.isArray(d.names)?d:null
+   profileData=p&&validDate(p.session)&&p.profiles&&typeof p.profiles==='object'&&!Array.isArray(p.profiles)?p:null
  }).catch(()=>{}).finally(()=>{companyPromise=null})
  return companyPromise
 }
