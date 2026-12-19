@@ -88,3 +88,7 @@ a.equal(q.rows[2].rate,null)
  a.equal(requests[0][1].body,undefined)
  a.equal(requests[0][1].cache,'no-store')
  console.log('Portfolio reload persistence and uncached public quote request: PASS')
+
+// Calendar dates must exist, not merely match the ISO pattern.
+a.throws(()=>verifyPrices({...prices,priceDate:'2026-02-30'},prices.session))
+a.throws(()=>verifyPrices({...prices,session:'2026-13-01'},prices.session))
