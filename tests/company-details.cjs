@@ -36,6 +36,14 @@ setImmediate(async()=>{
    assert.equal(ctx.issuerProfile(profileSymbol),null)
    await ctx.readCompanyFiles()
    assert(ctx.issuerLabel(profileSymbol))
+   const originalFetch=ctx.fetch
+   ctx.fetch=async url=>url==='company-names.json'?{ok:false}:originalFetch(url)
+   await ctx.readCompanyFiles()
+   assert.equal(ctx.issuerProfile(profileSymbol),null)
+   assert.equal(ctx.issuerLabel(profileSymbol),'')
+   ctx.fetch=originalFetch
+   await ctx.readCompanyFiles()
+   assert(ctx.issuerLabel(profileSymbol))
  }
  const unknown='ZZZZZZZZZZZZZZZZZZZ'
  await ctx.openCompany(unknown)
