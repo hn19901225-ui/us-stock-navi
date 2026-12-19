@@ -49,5 +49,8 @@ setImmediate(async()=>{
  assert.equal(ids['company-dialog'].open,false)
  assert.match(content('company-body'),/企業情報を確認中/)
  assert.throws(()=>ctx.validateScreenOrders({...p.orders,checks:p.orders.checks.slice(0,50)}))
+
+// Coverage must reject a truncated raw market count even when the reported percentage is unchanged.
+ assert.throws(()=>ctx.validateScreenOrders({...p.orders,coverage:{...p.orders.coverage,rawReceivedCount:50}}))
  console.log('Company details, issuer names, unknown fallback, and full-market protection: PASS')
 })
