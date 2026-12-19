@@ -92,3 +92,23 @@ a.equal(q.rows[2].rate,null)
 // Calendar dates must exist, not merely match the ISO pattern.
 a.throws(()=>verifyPrices({...prices,priceDate:'2026-02-30'},prices.session))
 a.throws(()=>verifyPrices({...prices,session:'2026-13-01'},prices.session))
+
+ // A delayed older quote must not replace a newer accepted close.
+ ;(async()=>{
+  nodes.clear();requests.length=0
+  const pending=[]
+  const isolated={...browser,fetch:(...args)=>{requests.push(args);return new Promise(resolve=>pending.push(resolve))}}
+  vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../portfolio.js'),'utf8'),{window:isolated})
+  pending.shift()({ok:true,json:async()=>prices})
+  await new Promise(setImmediate)
+  a.match(get('pf-status').textContent,/終値基準/)
+  const previous=new Date(prices.priceDate+'T00:00:00Z')
+  previous.setUTCDate(previous.getUTCDate()-1)
+  const older={...prices,priceDate:previous.toISOString().slice(0,10)}
+  const refresh=get('pf-update').onclick()
+  pending.shift()({ok:true,json:async()=>older})
+  await refresh
+  a.ok(get('pf-status').textContent.includes('更新失敗'))
+  a.ok(get('pf-status').textContent.includes(prices.priceDate))
+  console.log('Portfolio rejects older quote snapshots: PASS')
+ })().catch(e=>{console.error(e);process.exitCode=1})
