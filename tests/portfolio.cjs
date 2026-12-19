@@ -62,3 +62,17 @@ a.equal(q.rows[2].rate,null)
  a.equal(requests.length,2)
  for(const [url,options] of requests){a.equal(url,'portfolio-prices.json');a.equal(options.body,undefined);a.equal(options.method,undefined)}
  console.log('Browser portfolio registration and quote request privacy: PASS')
+
+ // Exercise edit/delete controls, not just direct storage helpers.
+ const descendants=n=>[n,...n.children.flatMap(descendants)]
+ const action=label=>descendants(get('pf-list')).find(n=>n.textContent===label)
+ action('編集').onclick()
+ a.equal(get('pf-shares').value,17)
+ get('pf-shares').value='19'
+ get('pf-form').submit({preventDefault(){}})
+ a.equal(readLots(storage).length,1)
+ a.equal(readLots(storage)[0].shares,19)
+ action('削除').onclick()
+ a.deepEqual(readLots(storage),[])
+ a.equal(requests.length,2)
+ console.log('Browser portfolio edit/delete and no additional network requests: PASS')
