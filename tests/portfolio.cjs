@@ -76,3 +76,15 @@ a.equal(q.rows[2].rate,null)
  a.deepEqual(readLots(storage),[])
  a.equal(requests.length,2)
  console.log('Browser portfolio edit/delete and no additional network requests: PASS')
+
+// A page reload must restore locally saved lots without transmitting them.
+ saveLots(storage,[{id:'reload',symbol:'AAPL',shares:7,price:123.45}])
+ nodes.clear();requests.length=0
+ vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../portfolio.js'),'utf8'),{window:browser})
+ a.equal(readLots(storage)[0].shares,7)
+ a.ok(descendants(get('pf-list')).some(n=>n.textContent==='7株'))
+ a.equal(requests.length,1)
+ a.equal(requests[0][0],'portfolio-prices.json')
+ a.equal(requests[0][1].body,undefined)
+ a.equal(requests[0][1].cache,'no-store')
+ console.log('Portfolio reload persistence and uncached public quote request: PASS')
