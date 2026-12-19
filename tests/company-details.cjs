@@ -5,7 +5,7 @@ const p={orders:read('orders.json'),research:read('research.json'),profiles:read
 const dir=read('company-names.json'),ids={}
 class Element{children=[];style={};value='';isConnected=true;open=false
  constructor(tag){this.tag=tag}append(...x){this.children.push(...x)}
- replaceChildren(...x){this.children=x}set textContent(v){this.children=[v]}setAttribute(k,v){this[k]=v}after(){}showModal(){this.open=true}}
+ replaceChildren(...x){this.children=x}set textContent(v){this.children=[v]}setAttribute(k,v){this[k]=v}after(){}showModal(){this.open=true}close(){this.open=false}}
 const testClock=class extends Date{constructor(...args){if(!args.length)super(p.orders.session+'T11:00:00Z');else super(...args)}}
 const ctx={Date:testClock,document:{getElementById:k=>ids[k]??=new Element(k),createElement:t=>new Element(t),addEventListener(){}},navigator:{},window:{addEventListener(){}},setInterval(){},AbortSignal,fetch:async url=>({ok:true,json:async()=>({'research.json':p.research,'orders.json':p.orders,'company-names.json':dir,'company-profiles.json':p.profiles}[url]??{})})}
 vm.runInNewContext(fs.readFileSync('app.js','utf8'),ctx)
@@ -31,6 +31,13 @@ setImmediate(async()=>{
  assert(content('research').includes(sample.symbol+' の企業情報'))
  await ctx.openCompany(sample.symbol)
  assert(content('company-body').includes(dir.names[sample.symbol]))
+ input.value=dir.names[sample.symbol];input.oninput()
+ assert(content('research').includes(sample.symbol+' の企業情報'))
+ const pending=ctx.openCompany(sample.symbol)
+ ids['company-dialog'].close()
+ await pending
+ assert.equal(ids['company-dialog'].open,false)
+ assert.match(content('company-body'),/企業情報を確認中/)
  assert.throws(()=>ctx.validateScreenOrders({...p.orders,checks:p.orders.checks.slice(0,50)}))
  console.log('Company details, issuer names, unknown fallback, and full-market protection: PASS')
 })
