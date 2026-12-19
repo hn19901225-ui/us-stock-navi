@@ -30,6 +30,13 @@ setImmediate(async()=>{
    }
    p.profiles.profiles[profileSymbol]=original
  }
+ // A profile without a current directory cannot establish ticker identity.
+ if(profileSymbol){
+   vm.runInNewContext('directoryData=null',ctx)
+   assert.equal(ctx.issuerProfile(profileSymbol),null)
+   await ctx.readCompanyFiles()
+   assert(ctx.issuerLabel(profileSymbol))
+ }
  const unknown='ZZZZZZZZZZZZZZZZZZZ'
  await ctx.openCompany(unknown)
  assert.match(content('company-body'),/未取得/)
