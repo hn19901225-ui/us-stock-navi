@@ -73,7 +73,7 @@ function readCompanyFiles(){
 function issuerProfile(symbol){
  const p=profileData?.profiles
  const v=p&&Object.hasOwn(p,symbol)?p[symbol]:null
- if(!v||typeof v.name!=='string'||typeof v.description!=='string'||!validDate(v.verified)||typeof v.url!=='string'||!v.url.startsWith('https://'))return null
+ if(!v||typeof v.name!=='string'||!v.name.trim()||typeof v.description!=='string'||!v.description.trim()||!validDate(v.verified)||typeof v.url!=='string'||!v.url.startsWith('https://'))return null
  // A current directory label is required to reuse an older profile, guarding ticker reuse.
  if(directoryData&&profileData.session!==directoryData.session&&(!v.directoryLabel||v.directoryLabel!==directoryData.names?.[symbol]))return null
  return v
