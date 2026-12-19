@@ -20,6 +20,16 @@ setImmediate(async()=>{
    assert(content('company-body').includes(v.description))
    assert(content('company-body').includes(v.url))
  }
+ const profileSymbol=Object.keys(p.profiles.profiles)[0]
+ if(profileSymbol){
+   const original=p.profiles.profiles[profileSymbol]
+   for(const patch of [{name:' '},{description:' '}]){
+     p.profiles.profiles[profileSymbol]={...original,...patch}
+     await ctx.openCompany(profileSymbol)
+     assert.match(content('company-body'),/日本語の事業概要は未登録/)
+   }
+   p.profiles.profiles[profileSymbol]=original
+ }
  const unknown='ZZZZZZZZZZZZZZZZZZZ'
  await ctx.openCompany(unknown)
  assert.match(content('company-body'),/未取得/)
