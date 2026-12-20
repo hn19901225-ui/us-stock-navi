@@ -1,0 +1,20 @@
+name: Navi regression
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Company details and full market
+        run: node tests/company-details.cjs
+      - name: Portfolio and privacy
+        if: always()
+        run: node tests/portfolio.cjs
