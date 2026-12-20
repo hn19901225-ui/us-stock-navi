@@ -116,3 +116,6 @@ a.throws(()=>verifyPrices({...prices,session:'2026-13-01'},prices.session))
 // Reject impossible coverage even if every reported quote is valid.
 a.throws(()=>verifyPrices({...prices,expectedCount:prices.receivedCount-1},prices.session))
 a.throws(()=>verifyPrices({...prices,receivedCount:prices.receivedCount+0.5},prices.session))
+
+// A positive input pair must not underflow to zero cost.
+a.throws(()=>normalize('AAPL',Number.MIN_VALUE,Number.MIN_VALUE))
