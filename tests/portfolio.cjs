@@ -112,3 +112,7 @@ a.throws(()=>verifyPrices({...prices,session:'2026-13-01'},prices.session))
   a.ok(get('pf-status').textContent.includes(prices.priceDate))
   console.log('Portfolio rejects older quote snapshots: PASS')
  })().catch(e=>{console.error(e);process.exitCode=1})
+
+// Reject impossible coverage even if every reported quote is valid.
+a.throws(()=>verifyPrices({...prices,expectedCount:prices.receivedCount-1},prices.session))
+a.throws(()=>verifyPrices({...prices,receivedCount:prices.receivedCount+0.5},prices.session))
