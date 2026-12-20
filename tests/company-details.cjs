@@ -12,6 +12,7 @@ vm.runInNewContext(fs.readFileSync('app.js','utf8'),ctx)
 setImmediate(async()=>{
  const content=k=>JSON.stringify(ids[k])
  assert.equal(dir.session,p.orders.session)
+ assert.equal(p.research.session,p.orders.session, 'Research and orders must refer to the same trading session')
  assert(Object.keys(dir.names).length>=p.orders.coverage.expectedCount*.95)
  assert.match(content('research'),new RegExp(p.research.coverage.evaluatedCount+'銘柄'))
  for(const [symbol,v] of Object.entries(p.profiles.profiles)){
