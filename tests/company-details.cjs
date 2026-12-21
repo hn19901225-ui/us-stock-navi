@@ -68,5 +68,11 @@ setImmediate(async()=>{
 
 // Coverage must reject a truncated raw market count even when the reported percentage is unchanged.
  assert.throws(()=>ctx.validateScreenOrders({...p.orders,coverage:{...p.orders.coverage,rawReceivedCount:50}}))
+ // A duplicated evaluated symbol must never masquerade as full-market coverage.
+ const duplicateChecks=p.orders.checks.slice()
+ duplicateChecks[1]={...duplicateChecks[1],symbol:duplicateChecks[0].symbol}
+ assert.throws(()=>ctx.validateScreenOrders({...p.orders,checks:duplicateChecks}))
+ // A fabricated coverage percentage must not pass even with intact rows.
+ assert.throws(()=>ctx.validateScreenOrders({...p.orders,coverage:{...p.orders.coverage,coveragePct:100}}))
  console.log('Company details, issuer names, unknown fallback, and full-market protection: PASS')
 })
