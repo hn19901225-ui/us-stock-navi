@@ -144,3 +144,7 @@ const huge=calculate([{id:'huge',...normalize('AAPL',2,100)}],{AAPL:Number.MAX_V
 a.equal(huge.unpriced,1);a.equal(huge.rows[0].value,null);a.equal(huge.value,0)
 const sumOverflow=calculate([{id:'one',...normalize('AAPL',1,100)},{id:'two',...normalize('AAPL',1,100)}],{AAPL:Number.MAX_VALUE})
 a.equal(sumOverflow.unpriced,1);a.ok(Number.isFinite(sumOverflow.value));a.ok(Number.isFinite(sumOverflow.pnl))
+
+// Positive shares and close can underflow to zero; do not report a false total loss.
+const underflow=calculate([{id:'underflow',...normalize('AAPL',Number.MIN_VALUE,1)}],{AAPL:0.1})
+a.equal(underflow.unpriced,1);a.equal(underflow.rows[0].value,null);a.equal(underflow.valuedCost,0);a.equal(underflow.rate,null)
