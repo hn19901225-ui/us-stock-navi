@@ -76,5 +76,15 @@ setImmediate(async()=>{
  assert.throws(()=>ctx.validateScreenOrders({...p.orders,coverage:{...p.orders.coverage,coveragePct:100}}))
  // A nonempty ready order list must not disagree with the qualified screen.
  assert.throws(()=>ctx.validateScreenOrders({...p.orders,orders:[...p.orders.orders,{symbol:'ZZZZZZZZZZ',failed:[]}]}))
+ // Missing-symbol lists must not contain duplicate entries or unknown symbols.
+ const c=p.orders.coverage
+ if(c.missing.length){
+   const missing=c.missing.slice();missing[0]='ZZZZZZZZZZZZZZZZZZZ'
+   assert.throws(()=>ctx.validateScreenOrders({...p.orders,coverage:{...c,missing}}))
+ }
+ if(c.rawMissing.length){
+   const rawMissing=c.rawMissing.slice();rawMissing[0]='ZZZZZZZZZZZZZZZZZZZ'
+   assert.throws(()=>ctx.validateScreenOrders({...p.orders,coverage:{...c,rawMissing}}))
+ }
  console.log('Company details, issuer names, unknown fallback, and full-market protection: PASS')
 })
