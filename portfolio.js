@@ -114,7 +114,7 @@ async function refresh(){
   const now=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'}).format(new Date())
   const data=verifyPrices(await r.json(),now)
   if(id!==loadId)return
-  if(quotes&&data.priceDate<quotes.priceDate)throw Error('古い株価データです')
+  if(quotes&&(data.priceDate<quotes.priceDate||data.session<quotes.session))throw Error('古い株価データです')
   quotes=data;status.textContent='米国 '+quotes.priceDate+' 終値基準 ／ '+Object.keys(quotes.prices).length.toLocaleString('ja-JP')+'銘柄取得'
  }catch{if(id!==loadId)return;status.textContent=quotes?'更新失敗 ／ '+quotes.priceDate+' 終値を表示中':'株価を取得できませんでした。更新ボタンで再試行してください。'}
  render()
