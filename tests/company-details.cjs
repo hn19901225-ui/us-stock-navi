@@ -51,6 +51,16 @@ setImmediate(async()=>{
  assert.match(content('company-body'),/未取得/)
  assert.match(content('company-body'),/finance.yahoo.com/)
  const section=ids.research.children.find(x=>x.tag==='details'),[,input,list]=section.children
+ // Every result must be reachable without knowing its ticker in advance.
+ input.value='';input.oninput()
+ if(p.research.screen.length>100){
+   const more=list.children.find(x=>x.tag==='button')
+   assert(more,'Missing next page control')
+   more.onclick()
+   assert.equal(list.children.filter(x=>x.tag==='div').length,Math.min(200,p.research.screen.length))
+   input.oninput()
+   assert.equal(list.children.filter(x=>x.tag==='div').length,100)
+ }
  const sample=p.research.screen.find(x=>dir.names[x.symbol]&&!p.profiles.profiles[x.symbol])
  assert(sample)
  input.value=sample.symbol;input.oninput()
