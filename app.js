@@ -188,7 +188,9 @@ function showScreen(parent,screen){
  input.style.cssText='width:100%;font:inherit;font-size:16px;border:1px solid #d5dcea;border-radius:12px;padding:11px 14px;margin:5px 0 10px'
  const list=part(details,'div','')
  list.style.cssText='max-height:380px;overflow:auto;background:white;border-radius:14px;padding:0 14px'
- function filter(limit=100){
+ let visibleLimit=100
+ function filter(limit=visibleLimit){
+  visibleLimit=limit
   list.replaceChildren()
   const q=input.value.trim().toLowerCase()
   const hits=screen.filter(x=>(x.symbol+' '+(issuerLabel(x.symbol)||'')).toLowerCase().includes(q))
@@ -211,7 +213,7 @@ function showScreen(parent,screen){
    more.onclick=()=>{const top=list.scrollTop;filter(limit+100);list.scrollTop=top}
   }
  }
- input.oninput=()=>filter()
+ input.oninput=()=>filter(100)
  input.value=''
  filter()
  readCompanyFiles().then(()=>{if(details.isConnected)filter()})
