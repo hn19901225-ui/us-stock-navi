@@ -125,3 +125,9 @@ const tiny=calculate([{id:'tiny',...normalize('AAPL',1,Number.MIN_VALUE)}],{AAPL
 a.equal(tiny.rows[0].rate,null)
 a.equal(tiny.rate,null)
 a.equal(tiny.value,100)
+
+// Finite quotes can overflow individual or aggregate valuations.
+const huge=calculate([{id:'huge',...normalize('AAPL',2,100)}],{AAPL:Number.MAX_VALUE})
+a.equal(huge.unpriced,1);a.equal(huge.rows[0].value,null);a.equal(huge.value,0)
+const sumOverflow=calculate([{id:'one',...normalize('AAPL',1,100)},{id:'two',...normalize('AAPL',1,100)}],{AAPL:Number.MAX_VALUE})
+a.equal(sumOverflow.unpriced,1);a.ok(Number.isFinite(sumOverflow.value));a.ok(Number.isFinite(sumOverflow.pnl))
