@@ -39,10 +39,11 @@ function calculate(lots,quotes){
   if(close===null){unpriced++;return {...l,cost,close:null,value:null,pnl:null,rate:null}}
   const marketValue=l.shares*close,pnl=marketValue-cost
   valuedCost+=cost;value+=marketValue
-  return {...l,cost,close,value:marketValue,pnl,rate:pnl/cost*100}
+  return {...l,cost,close,value:marketValue,pnl,rate:finiteRate(pnl,cost)}
  })
- return {rows,totalCost,valuedCost,value,pnl:value-valuedCost,rate:valuedCost?(value-valuedCost)/valuedCost*100:null,unpriced}
+ return {rows,totalCost,valuedCost,value,pnl:value-valuedCost,rate:valuedCost?finiteRate(value-valuedCost,valuedCost):null,unpriced}
 }
+const finiteRate=(pnl,cost)=>{const rate=pnl/cost*100;return Number.isFinite(rate)?rate:null}
 const api={normalize,readLots,saveLots,verifyPrices,calculate,KEY}
 if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
 const document=root.document,$=id=>document.getElementById(id)
@@ -52,7 +53,7 @@ const num=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFraction
 const quantity=new Intl.NumberFormat('en-US',{maximumFractionDigits:8})
 const usd=n=>'$'+num.format(n)
 const signed=n=>(n<0?'−':n>0?'+':'')+'$'+num.format(Math.abs(n))
-const pct=n=>(n<0?'−':n>0?'+':'')+num.format(Math.abs(n))+'%'
+const pct=n=>n===null?'—':(n<0?'−':n>0?'+':'')+num.format(Math.abs(n))+'%'
 const tone=n=>n<0?'minus':n>0?'plus':''
 function add(parent,tag,cls,text){
  const n=document.createElement(tag);if(cls)n.className=cls
