@@ -74,5 +74,7 @@ setImmediate(async()=>{
  assert.throws(()=>ctx.validateScreenOrders({...p.orders,checks:duplicateChecks}))
  // A fabricated coverage percentage must not pass even with intact rows.
  assert.throws(()=>ctx.validateScreenOrders({...p.orders,coverage:{...p.orders.coverage,coveragePct:100}}))
+ // A nonempty ready order list must not disagree with the qualified screen.
+ assert.throws(()=>ctx.validateScreenOrders({...p.orders,orders:[...p.orders.orders,{symbol:'ZZZZZZZZZZ',failed:[]}]}))
  console.log('Company details, issuer names, unknown fallback, and full-market protection: PASS')
 })
