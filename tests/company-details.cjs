@@ -113,5 +113,11 @@ setImmediate(async()=>{
    const rawMissing=c.rawMissing.slice();rawMissing[0]='ZZZZZZZZZZZZZZZZZZZ'
    assert.throws(()=>ctx.validateScreenOrders({...p.orders,coverage:{...c,rawMissing}}))
  }
+ // Reject overflow in otherwise finite order inputs, and retain normal orders.
+ const normalOrder={symbol:'TEST',shares:1,buy:10,takeProfit:11,stopLoss:9,netProfitJPY:100,netLossJPY:-100}
+ assert.equal(ctx.validateOrders({status:'ready',orders:[normalOrder]}),true)
+ assert.throws(()=>ctx.validateOrders({status:'ready',orders:[{...normalOrder,shares:2,buy:1e308,takeProfit:1.1e308,stopLoss:9e307}]}),/注文金額異常/)
+ assert.throws(()=>ctx.validateOrders({status:'ready',orders:[{...normalOrder,shares:0}]}))
+ assert.throws(()=>ctx.validateOrders({status:'ready',orders:[{...normalOrder,shares:1.5}]}))
  console.log('Company details, issuer names, unknown fallback, and full-market protection: PASS')
 })
