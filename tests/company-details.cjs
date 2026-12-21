@@ -58,6 +58,12 @@ setImmediate(async()=>{
    assert(more,'Missing next page control')
    more.onclick()
    assert.equal(list.children.filter(x=>x.tag==='div').length,Math.min(200,p.research.screen.length))
+   while(list.children.some(x=>x.tag==='button')){
+     const before=list.children.filter(x=>x.tag==='div').length
+     list.children.find(x=>x.tag==='button').onclick()
+     assert.equal(list.children.filter(x=>x.tag==='div').length,Math.min(before+100,p.research.screen.length))
+   }
+   assert.equal(list.children.filter(x=>x.tag==='div').length,p.research.screen.length)
    input.oninput()
    assert.equal(list.children.filter(x=>x.tag==='div').length,100)
  }
