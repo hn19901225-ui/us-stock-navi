@@ -188,11 +188,11 @@ function showScreen(parent,screen){
  input.style.cssText='width:100%;font:inherit;font-size:16px;border:1px solid #d5dcea;border-radius:12px;padding:11px 14px;margin:5px 0 10px'
  const list=part(details,'div','')
  list.style.cssText='max-height:380px;overflow:auto;background:white;border-radius:14px;padding:0 14px'
- function filter(){
+ function filter(limit=100){
   list.replaceChildren()
   const q=input.value.trim().toLowerCase()
   const hits=screen.filter(x=>(x.symbol+' '+(issuerLabel(x.symbol)||'')).toLowerCase().includes(q))
-  for(const x of hits.slice(0,100)){
+  for(const x of hits.slice(0,limit)){
    const row=part(list,'div','row')
    row.style.cssText='padding:12px 0;border-bottom:1px solid #edf0f6;align-items:flex-start'
    const name=part(row,'div','')
@@ -204,9 +204,14 @@ function showScreen(parent,screen){
    part(info,'div','sub',x.blocked?skipLabels[x.blocked]:x.failed.length?'未達　'+x.failed.map(k=>gateLabels[k]).join('・'):'全条件を通過')
   }
   if(!hits.length)line(list,'p','該当する銘柄はありません')
-  if(hits.length>100)line(list,'p','全'+hits.length+'件のうち先頭100件を表示。検索で絞り込めます。')
+  if(hits.length>limit){
+   line(list,'p','全'+hits.length+'件のうち'+limit+'件を表示')
+   const more=part(list,'button','','さらに100件表示')
+   more.type='button'
+   more.onclick=()=>{const top=list.scrollTop;filter(limit+100);list.scrollTop=top}
+  }
  }
- input.oninput=filter
+ input.oninput=()=>filter()
  input.value=''
  filter()
  readCompanyFiles().then(()=>{if(details.isConnected)filter()})
