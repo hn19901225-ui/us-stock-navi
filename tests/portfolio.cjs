@@ -110,6 +110,19 @@ a.throws(()=>verifyPrices({...prices,session:'2026-13-01'},prices.session))
   await refresh
   a.ok(get('pf-status').textContent.includes('更新失敗'))
   a.ok(get('pf-status').textContent.includes(prices.priceDate))
+  // Same close, older target session must also be rejected.
+  // Use a newer synthetic session with the same close to keep both snapshots valid.
+  const nextSession=new Date(prices.session+'T00:00:00Z')
+  nextSession.setUTCDate(nextSession.getUTCDate()+1)
+  const newer={...prices,session:nextSession.toISOString().slice(0,10)}
+  const advance=get('pf-update').onclick()
+  pending.shift()({ok:true,json:async()=>newer})
+  await advance
+  a.match(get('pf-status').textContent,/終値基準/)
+  const rollback=get('pf-update').onclick()
+  pending.shift()({ok:true,json:async()=>prices})
+  await rollback
+  a.match(get('pf-status').textContent,/更新失敗/)
   console.log('Portfolio rejects older quote snapshots: PASS')
  })().catch(e=>{console.error(e);process.exitCode=1})
 
