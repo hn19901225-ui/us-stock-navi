@@ -67,6 +67,17 @@ setImmediate(async()=>{
    input.oninput()
    assert.equal(list.children.filter(x=>x.tag==='div').length,100)
  }
+ // An asynchronous issuer refresh must preserve expanded results.
+ if(p.research.screen.length>100){
+   const parent=new Element('div')
+   ctx.showScreen(parent,p.research.screen)
+   const [,search,results]=parent.children[0].children
+   results.children.find(x=>x.tag==='button').onclick()
+   await new Promise(resolve=>setImmediate(resolve))
+   assert.equal(results.children.filter(x=>x.tag==='div').length,Math.min(200,p.research.screen.length))
+   search.oninput()
+   assert.equal(results.children.filter(x=>x.tag==='div').length,100)
+ }
  const sample=p.research.screen.find(x=>dir.names[x.symbol]&&!p.profiles.profiles[x.symbol])
  assert(sample)
  input.value=sample.symbol;input.oninput()
