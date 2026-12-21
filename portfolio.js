@@ -38,6 +38,7 @@ function calculate(lots,quotes){
   const close=quotes&&own(quotes,l.symbol)&&typeof quotes[l.symbol]==='number'&&Number.isFinite(quotes[l.symbol])&&quotes[l.symbol]>0?quotes[l.symbol]:null
   if(close===null){unpriced++;return {...l,cost,close:null,value:null,pnl:null,rate:null}}
   const marketValue=l.shares*close,pnl=marketValue-cost
+  if(!Number.isFinite(marketValue)||!Number.isFinite(value+marketValue)){unpriced++;return {...l,cost,close:null,value:null,pnl:null,rate:null}}
   valuedCost+=cost;value+=marketValue
   return {...l,cost,close,value:marketValue,pnl,rate:finiteRate(pnl,cost)}
  })
