@@ -119,3 +119,9 @@ a.throws(()=>verifyPrices({...prices,receivedCount:prices.receivedCount+0.5},pri
 
 // A positive input pair must not underflow to zero cost.
 a.throws(()=>normalize('AAPL',Number.MIN_VALUE,Number.MIN_VALUE))
+
+// A representable positive cost can still yield an unrepresentable percentage.
+const tiny=calculate([{id:'tiny',...normalize('AAPL',1,Number.MIN_VALUE)}],{AAPL:100})
+a.equal(tiny.rows[0].rate,null)
+a.equal(tiny.rate,null)
+a.equal(tiny.value,100)
