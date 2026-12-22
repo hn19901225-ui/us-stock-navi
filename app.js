@@ -81,7 +81,7 @@ function issuerProfile(symbol){
 }
 function issuerLabel(symbol){
  const v=issuerProfile(symbol),names=directoryData?.names
- return v?.name||(names&&Object.hasOwn(names,symbol)&&typeof names[symbol]==='string'?names[symbol]:'')
+ return v?.name||(names&&Object.hasOwn(names,symbol)&&typeof names[symbol]==='string'?names[symbol].trim():'')
 }
 function stockButton(parent,symbol,large=false){
  const btn=part(parent,'button','company-symbol'+(large?' company-symbol-large':''),symbol+' ⓘ')
