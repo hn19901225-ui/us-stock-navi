@@ -257,6 +257,8 @@ function verifyResearch(d){
  if(!fullMarket(d)||!previousSession(d.session)||previousSession(d.session)!==d.priceDate||d.session>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'}).format(new Date()))throw Error('全市場データの更新待ち')
  const snapshot={status:'ready',session:d.session,priceDate:d.priceDate,orders:d.candidates}
  if(snapshot.orders.length)validateOrders(snapshot)
+ // Reference candidates use the documented fixed FX and entry fee assumptions.
+ if(snapshot.orders.reduce((sum,o)=>sum+o.buy*o.shares*150*1.006,0)>1000000)throw Error('参考候補の購入資金上限超過')
  for(const o of snapshot.orders){
    const match=d.screen.find(r=>r.symbol===o.symbol)
    if(!match||match.blocked||JSON.stringify(o.failed)!==JSON.stringify(match.failed))throw Error('候補と判定の不一致')
