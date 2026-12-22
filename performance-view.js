@@ -1,3 +1,31 @@
+// Archived orders / closing positions before daily activity was recorded.
+// us-stock-navi snapshots 946e1692, c8068b9a, 9c915f41, 52bd424d, 0ff92179.
+function virtualActivity(d){
+ const rows=[...(d.activity??[])]
+ if(d.start==='2026-12-16' && d.asOf>='2026-12-21' && (!rows.length || rows[0].date==='2026-12-22')){
+  const trades=[...d.records.filter(r=>r.mode==='virtual'&&r.status==='closed'),...d.positions]
+  const ids=trades.filter(t=>t.opened<='2026-12-21').map(t=>t.opened+'-'+t.symbol).sort()
+  if(ids.join() === '2026-12-18-HOST,2026-12-18-XCH,2026-12-18-XTND,2026-12-21-LAES'){
+   rows.unshift(...[
+    ['2026-12-16',0,0,0],['2026-12-17',1,0,0],
+    ['2026-12-18',3,3,665817.58],['2026-12-21',1,1,272861.91]
+   ].map(([date,submitted,filled,investedJPY])=>({date,submitted,filled,investedJPY})))
+  }
+ }
+ if(!rows.length || rows.at(-1).date!==d.asOf)return null
+ let submitted=0,filled=0,total=0,prior=''
+ for(const r of rows){
+  if(!validClosedDate(r.date)||r.date<d.start||r.date<=prior||
+   !Number.isInteger(r.submitted)||r.submitted<0||r.submitted>3||
+   !Number.isInteger(r.filled)||r.filled<0||r.filled>r.submitted||
+   !Number.isFinite(r.investedJPY)||r.investedJPY<0)return null
+  prior=r.date
+  submitted+=r.submitted;filled+=r.filled;total+=r.investedJPY
+ }
+ const cost=d.positions.reduce((n,p)=>n+p.cost,0)
+ if(!Number.isFinite(cost)||Math.abs(cost-rows.at(-1).investedJPY)>.005||!Number.isFinite(total))return null
+ return {rows,submitted,filled,average:total/rows.length}
+}
 function accountFreshness(asOf,expected){return asOf<expected?'（前回集計・更新待ち）':'';}
 function validatePositions(positions){
  const seen=new Set();
@@ -38,6 +66,7 @@ function performanceData(d){if(!d||typeof d!=='object')throw Error('成績デー
  row(p.symbol+'　'+p.shares+'株','買値 $'+p.entry.toFixed(2))
  }
  row('評価額（売却費用込）',money(d.equity))
+ row('開始来の評価損益',money(Math.round((d.equity-1000000)*100)/100))
  row(+month.slice(-2)+'月の決済損益',money(s.netJPY))
  row('決済数 / 勝率',s.closed+' 件 / '+(s.winRate===null?'—':(100*s.winRate).toFixed(1)+'%'))
  row('目標達成率',(100*s.netJPY/s.targetJPY).toFixed(1)+'%')
@@ -46,6 +75,26 @@ function performanceData(d){if(!d||typeof d!=='object')throw Error('成績デー
  const note=document.createElement('small')
  note.textContent='仮想注文のみ集計。1ドル150円、売買費用は片道0.6%で試算。'
  out.replaceChildren(dl,note)
+ let a
+ try{a=virtualActivity(d)}catch{return}
+ if(!a)return
+ const pct=n=>(n/10000).toFixed(1)+'%'
+ const rate=a.submitted?(100*a.filled/a.submitted).toFixed(1)+'%':'—'
+ row('仮想約定率',rate+'（'+a.filled+'/'+a.submitted+'件）')
+ row('引け時の資金稼働率',pct(a.rows.at(-1).investedJPY))
+ row('平均資金稼働率',pct(a.average))
+ const detail=document.createElement('details'),title=document.createElement('summary')
+ title.textContent=a.rows[0].date+' からの'+a.rows.length+'営業日分の内訳'
+ detail.append(title)
+ const info=document.createElement('p')
+ info.textContent='約定件数 / 仮想注文件数 · 稼働率は引け時の保有取得額（買付費用込）÷ 初期100万円。平均には注文のない日も含みます。'
+ detail.append(info)
+ for(const r of a.rows.slice().reverse()){
+  const line=document.createElement('div')
+  line.textContent=r.date+'　'+r.filled+' / '+r.submitted+'件　'+pct(r.investedJPY)
+  detail.append(line)
+ }
+ out.append(detail)
  }catch(e){if(id===seq){status.textContent=e.message.startsWith('成績データ')?e.message:'仮想口座のデータ未取得';out.replaceChildren()}}
  }
  document.getElementById('refresh').addEventListener('click',update)
