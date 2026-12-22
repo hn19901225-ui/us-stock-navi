@@ -136,5 +136,11 @@ setImmediate(async()=>{
  assert.equal(ctx.validateOrders({status:'ready',orders:[largeOrder]}),true)
  assert.throws(()=>ctx.validateOrders({status:'ready',orders:[largeOrder,{...largeOrder,symbol:'TESTB'}]}),/合計注文金額異常/)
 
+ // Reference candidates must fit the documented JPY budget including entry fees.
+ assert.doesNotThrow(()=>ctx.verifyResearch(p.research))
+ if(p.research.candidates.length){
+   const candidates=p.research.candidates.map((o,i)=>i===0?{...o,shares:1000000}:o)
+   assert.throws(()=>ctx.verifyResearch({...p.research,candidates}),/参考候補の購入資金上限超過/)
+ }
  console.log('Company details, issuer names, unknown fallback, and full-market protection: PASS')
 })
