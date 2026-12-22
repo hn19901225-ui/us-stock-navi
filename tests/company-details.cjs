@@ -55,6 +55,11 @@ setImmediate(async()=>{
    assert(ctx.issuerLabel(profileSymbol))
  }
  const unknown='ZZZZZZZZZZZZZZZZZZZ'
+ dir.names[unknown]='   '
+ await ctx.openCompany(unknown)
+ assert.equal(ctx.issuerLabel(unknown),'')
+ assert.match(content('company-body'),/未取得/)
+ delete dir.names[unknown]
  await ctx.openCompany(unknown)
  assert.match(content('company-body'),/未取得/)
  assert.match(content('company-body'),/finance.yahoo.com/)
