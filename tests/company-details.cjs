@@ -24,6 +24,14 @@ setImmediate(async()=>{
  const profileSymbol=Object.keys(p.profiles.profiles)[0]
  if(profileSymbol){
    const original=p.profiles.profiles[profileSymbol]
+   // Even a same-session profile must have a current directory entry.
+   const label=dir.names[profileSymbol], profileSession=p.profiles.session
+   p.profiles.session=dir.session
+   delete dir.names[profileSymbol]
+   assert.equal(ctx.issuerProfile(profileSymbol),null)
+   dir.names[profileSymbol]=label
+   p.profiles.session=profileSession
+
    for(const patch of [{name:' '},{description:' '}]){
      p.profiles.profiles[profileSymbol]={...original,...patch}
      await ctx.openCompany(profileSymbol)
