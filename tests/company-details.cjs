@@ -112,6 +112,16 @@ setImmediate(async()=>{
  const duplicateChecks=p.orders.checks.slice()
  duplicateChecks[1]={...duplicateChecks[1],symbol:duplicateChecks[0].symbol}
  assert.throws(()=>ctx.validateScreenOrders({...p.orders,checks:duplicateChecks}))
+ // Exclusion accounting must reject a duplicated symbol and a mislabeled missing quote.
+ if(p.orders.coverage.excluded.length>1){
+   const excluded=p.orders.coverage.excluded.slice()
+   excluded[1]={...excluded[1],symbol:excluded[0].symbol}
+   assert.throws(()=>ctx.validateScreenOrders({...p.orders,coverage:{...p.orders.coverage,excluded}}),/除外データ異常/)
+ }
+ if(p.orders.coverage.missing.length){
+   const excluded=p.orders.coverage.excluded.map(e=>e.symbol===p.orders.coverage.missing[0]?{...e,reason:'incomplete_21_sessions'}:e)
+   assert.throws(()=>ctx.validateScreenOrders({...p.orders,coverage:{...p.orders.coverage,excluded}}),/除外データ異常/)
+ }
  // A fabricated coverage percentage must not pass even with intact rows.
  assert.throws(()=>ctx.validateScreenOrders({...p.orders,coverage:{...p.orders.coverage,coveragePct:100}}))
  // A nonempty ready order list must not disagree with the qualified screen.
