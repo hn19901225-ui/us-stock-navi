@@ -152,3 +152,6 @@ a.equal(underflow.unpriced,1);a.equal(underflow.rows[0].value,null);a.equal(unde
 // Invalid purchase prices must identify the purchase-price field, not the share count.
 a.throws(()=>normalize('AAPL',5,0),/購入単価/)
 a.throws(()=>normalize('AAPL',0,100),/株数/)
+
+// Corrupt stored records must not coerce null symbols or boolean/array amounts.
+for(const v of [[null,1,100],[undefined,1,100],['AAPL',true,100],['AAPL',1,[100]],['AAPL',1,true]])a.throws(()=>normalize(...v))
