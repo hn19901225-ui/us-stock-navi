@@ -5,7 +5,7 @@ const KEY='navi-personal-portfolio-v1'
 const own=(obj,k)=>Object.prototype.hasOwnProperty.call(obj,k)
 const validSymbol=s=>typeof s==='string'&&/^[A-Z0-9][A-Z0-9.\/-]{0,19}$/.test(s)
 function normalize(symbol,shares,price){
- symbol=String(symbol).trim().toUpperCase();shares=Number(shares);price=Number(price)
+ symbol=typeof symbol==='string'?symbol.trim().toUpperCase():'';shares=typeof shares==='number'||typeof shares==='string'?Number(shares):NaN;price=typeof price==='number'||typeof price==='string'?Number(price):NaN
  if(!validSymbol(symbol))throw Error('銘柄コードを入力してください（例：AAPL）')
  if(!Number.isFinite(shares)||shares<=0||shares>1e9)throw Error('株数は0より大きい数値を入力してください')
  if(!Number.isFinite(price)||price<=0||price>1e9||shares*price===0)throw Error('購入単価は0より大きい米ドル金額を入力してください')
