@@ -132,5 +132,9 @@ setImmediate(async()=>{
  assert.throws(()=>ctx.validateOrders({status:'ready',orders:[{...normalOrder,shares:2,buy:1e308,takeProfit:1.1e308,stopLoss:9e307}]}),/注文金額異常/)
  assert.throws(()=>ctx.validateOrders({status:'ready',orders:[{...normalOrder,shares:0}]}))
  assert.throws(()=>ctx.validateOrders({status:'ready',orders:[{...normalOrder,shares:1.5}]}))
+ const largeOrder={...normalOrder,buy:1e308,takeProfit:1.1e308,stopLoss:9e307}
+ assert.equal(ctx.validateOrders({status:'ready',orders:[largeOrder]}),true)
+ assert.throws(()=>ctx.validateOrders({status:'ready',orders:[largeOrder,{...largeOrder,symbol:'TESTB'}]}),/合計注文金額異常/)
+
  console.log('Company details, issuer names, unknown fallback, and full-market protection: PASS')
 })
