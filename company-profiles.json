@@ -1,5 +1,5 @@
 {
-  "session": "2026-12-21",
+  "session": "2026-12-22",
   "profiles": {
     "XCH": {
       "name": "XCHG Limited（XCharge）",
@@ -60,6 +60,36 @@
       "url": "https://ir.cableone.net/corporate-profile/default.aspx",
       "verified": "2026-12-20",
       "directoryLabel": "Cable One, Inc. Common Stock"
+    },
+    "SMXT": {
+      "name": "SolarMax Technology, Inc.",
+      "exchange": "NASDAQ",
+      "sector": "再生可能エネルギー",
+      "description": "住宅向け太陽光発電設備の導入を手掛ける企業。商工業向け太陽光発電・蓄電設備の開発やLED照明事業も展開しています。",
+      "source": "公式IR・SEC Form 10-Q",
+      "url": "https://solarmaxtech.com/ir",
+      "verified": "2026-12-22",
+      "directoryLabel": "Solarmax Technology Inc. - Common Stock"
+    },
+    "BYND": {
+      "name": "Beyond Meat, Inc.",
+      "exchange": "NASDAQ",
+      "sector": "食品・植物性タンパク質",
+      "description": "植物由来のタンパク質を用いた食品を開発・販売する企業。肉の味や食感を再現する代替肉製品などを展開しています。",
+      "source": "公式IR",
+      "url": "https://investors.beyondmeat.com/",
+      "verified": "2026-12-22",
+      "directoryLabel": "Beyond Meat, Inc. - Common stock"
+    },
+    "OKYO": {
+      "name": "OKYO Pharma Limited",
+      "exchange": "NASDAQ",
+      "sector": "バイオ医薬品",
+      "description": "神経障害性角膜痛や炎症性眼疾患を対象とする治療薬を開発する臨床段階の企業。主力候補薬urcosimodの臨床開発を進めています。",
+      "source": "公式IR・SEC Form 20-F",
+      "url": "https://okyopharma.com/investors/",
+      "verified": "2026-12-22",
+      "directoryLabel": "OKYO Pharma Limited - Ordinary Shares"
     }
   }
 }
