@@ -57,6 +57,11 @@ jobs:
               await page.locator('#company-dialog[open]').waitFor();
               await page.locator('#company-dialog').getByRole('button',{name:'閉じる'}).click();
               await page.locator('#company-dialog[open]').waitFor({state:'detached'});
+              await page.locator('#performance dt').filter({hasText:'仮想約定率'}).waitFor({timeout:30000});
+              await page.locator('#performance summary').click();
+              assert.ok(await page.locator('#performance details div').count()>0);
+              await page.locator('#refresh').click();
+              await page.locator('#performance dt').filter({hasText:'平均資金稼働率'}).waitFor();
               assert.deepEqual(errors,[]);
               console.log('Published mobile browser smoke test: PASS');
             } finally {await browser.close();}
