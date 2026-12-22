@@ -148,3 +148,7 @@ a.equal(sumOverflow.unpriced,1);a.ok(Number.isFinite(sumOverflow.value));a.ok(Nu
 // Positive shares and close can underflow to zero; do not report a false total loss.
 const underflow=calculate([{id:'underflow',...normalize('AAPL',Number.MIN_VALUE,1)}],{AAPL:0.1})
 a.equal(underflow.unpriced,1);a.equal(underflow.rows[0].value,null);a.equal(underflow.valuedCost,0);a.equal(underflow.rate,null)
+
+// Invalid purchase prices must identify the purchase-price field, not the share count.
+a.throws(()=>normalize('AAPL',5,0),/購入単価/)
+a.throws(()=>normalize('AAPL',0,100),/株数/)
