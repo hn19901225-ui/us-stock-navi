@@ -136,6 +136,9 @@ setImmediate(async()=>{
  assert.equal(ctx.validateOrders({status:'ready',orders:[largeOrder]}),true)
  assert.throws(()=>ctx.validateOrders({status:'ready',orders:[largeOrder,{...largeOrder,symbol:'TESTB'}]}),/合計注文金額異常/)
 
+ // Published official orders must fit the same documented budget.
+ assert.equal(ctx.validateOrders({session:'2026-12-22',status:'ready',orders:[normalOrder]}),true)
+ assert.throws(()=>ctx.validateOrders({session:'2026-12-22',status:'ready',orders:[{...normalOrder,shares:1000000}]}),/正式注文の購入資金上限超過/)
  // Reference candidates must fit the documented JPY budget including entry fees.
  assert.doesNotThrow(()=>ctx.verifyResearch(p.research))
  if(p.research.candidates.length){
