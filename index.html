@@ -58,9 +58,56 @@ article,.box{background:white;border:1px solid #e1e5ef;border-radius:19px;paddin
 .pf-footnote{margin-top:12px;font-size:12px!important}
 @media(max-width:720px){#pf-list{grid-template-columns:1fr}.portfolio-nav{padding:5px 2px;font-size:12px}#pf-form{gap:7px}#pf-form label{font-size:11px}#pf-form input{padding:10px 7px}}
 
-@media(max-width:430px){header{gap:5px}.brand .tag{display:none}.portfolio-nav{margin-left:auto}}\n</style></head>
-<body><header><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><h1>米国株ナビ</h1><span class="tag">仮想運用</span></div><a href="#my-portfolio" class="portfolio-nav">保有株</a><button id="refresh"><b aria-hidden="true">↻</b>更新</button></header>
-<main><section id="decision"><div id="hero"><canvas aria-hidden="true"></canvas><div><p id="today">米国市場</p><h2 id="status" role="status">判定を確認中</h2><p id="hint"></p></div></div><div id="orders"></div></section>
+@media(max-width:430px){header{gap:5px}.brand .tag{display:none}.portfolio-nav{margin-left:auto}}\n
+/* Virtual account dashboard */
+.quick-nav{display:flex;gap:8px;margin:0 0 14px;overflow:auto}
+.quick-nav a{white-space:nowrap;flex:1;text-align:center;border:1px solid #dae0ed;background:white;border-radius:10px;padding:9px 8px;font-size:13px}
+.quick-nav a:hover,.quick-nav a:focus-visible{background:#e6ebfc}
+#virtual-account{margin:24px 0;scroll-margin-top:12px}
+#virtual-account h2{font-size:20px;margin:0 0 4px}
+#performance-status{font-size:12px;color:#596782;margin-bottom:14px}
+.va-overview{background:#f2f5fc;border:1px solid #e0e6f3;padding:18px;border-radius:15px}
+.va-overview .va-label{color:#52617e;font-size:13px;font-weight:600}
+.va-total{display:block;font-size:clamp(29px,5.8vw,42px);font-weight:780;letter-spacing:-.05em;line-height:1.2;margin:5px 0 8px;overflow-wrap:anywhere}
+.va-change{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 12px}
+.va-change strong{font-size:21px;letter-spacing:-.025em}
+.va-change .va-label{font-weight:500}
+#performance dl.va-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 0}
+.va-metric{min-width:0;border:1px solid #e3e7f0;border-radius:12px;padding:12px;background:white}
+.va-overview .va-metric{border:0;background:#ffffffa0}
+.va-metric dt{font-size:12px;line-height:1.4}
+.va-metric dd{font-size:clamp(16px,3.8vw,21px);font-weight:720;margin-top:5px;line-height:1.25;overflow-wrap:anywhere}
+.va-metric small{display:block;margin-top:6px;font-size:12px;line-height:1.4}
+.va-section{min-width:0;margin-top:21px}
+.va-section h3{font-size:16px;margin:0 0 8px;font-weight:750;letter-spacing:-.01em}
+.va-section .va-help,.va-footnote{font-size:12px!important;line-height:1.55;color:#596782}
+.va-goal{margin:12px 0 0;background:#f4f6fb;border:1px solid #e7ebf3;border-radius:12px;padding:12px}
+.va-goal .row{align-items:baseline;flex-wrap:wrap}
+.va-goal .row strong{font-size:15px}
+.va-progress{height:8px;background:#dde4f1;border-radius:6px;overflow:hidden;margin:10px 0 7px}
+.va-progress>span{display:block;height:100%;background:#00785c;border-radius:6px}
+#performance .va-list{display:grid;gap:8px}
+#performance article.va-trade{box-shadow:none;padding:12px;border-radius:12px}
+.va-trade-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.va-trade-head strong{font-size:17px}
+.va-trade-head .va-amount{font-size:17px;font-weight:750}
+.va-trade-meta{font-size:12px;color:#596782;margin:3px 0 9px}
+.va-trade-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.va-trade-values span{display:block;font-size:12px;color:#596782}
+.va-trade-values b{font-size:15px;overflow-wrap:anywhere}
+.va-empty{background:#f4f6fb;border-radius:10px;padding:12px;font-size:13px!important}
+.va-activity-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(0,.8fr);gap:6px;padding:8px 0;border-top:1px solid #edf0f6;font-size:13px}
+.va-activity-row>*:not(:first-child){text-align:right}
+.va-activity-heading{color:#596782;font-size:11px;font-weight:600}
+.va-footnote{margin-top:16px}
+#performance .va-note{padding:0;border:0}
+#performance details summary{min-height:42px}
+@media(min-width:800px){.va-body{display:grid;grid-template-columns:1fr 1fr;gap:28px}.va-body .va-section{margin-top:20px}}
+@media(max-width:360px){.va-overview{padding:12px}.va-metric{padding:9px}.va-metric dd{font-size:16px}.va-activity-row{font-size:12px}.quick-nav a{font-size:12px}}
+</style></head>
+<body><header><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><h1>米国株ナビ</h1><span class="tag">仮想運用</span></div><button id="refresh"><b aria-hidden="true">↻</b>更新</button></header>
+<main><nav class="quick-nav" aria-label="画面内メニュー"><a href="#decision">今日の候補</a><a href="#virtual-account">仮想運用実績</a><a href="#my-portfolio">マイ保有株</a></nav><section id="decision"><div id="hero"><canvas aria-hidden="true"></canvas><div><p id="today">米国市場</p><h2 id="status" role="status">判定を確認中</h2><p id="hint"></p></div></div><div id="orders"></div></section>
+<section id="virtual-account" class="box" aria-labelledby="virtual-title"><h2 id="virtual-title">仮想運用実績</h2><p id="performance-status" role="status">確認中</p><div id="performance" aria-live="polite"></div></section>
 <section id="my-portfolio" class="box" aria-label="自分の保有株">
  <div class="row pf-header"><h2>マイ保有株</h2><button id="pf-update" type="button">株価更新</button></div>
  <p class="sub" id="pf-status" role="status">終値を取得中</p>
@@ -75,7 +122,7 @@ article,.box{background:white;border:1px solid #e1e5ef;border-radius:19px;paddin
  <p class="pf-footnote sub">この端末に保存。実際の売買・証券口座連携は行いません。損益は最新取得済みの米国市場の終値を使用し、手数料・税金・為替差損益は含めません。株式分割や売却後の株数は編集してください。</p>
 </section>
 <section id="research" aria-live="polite"></section>
-<div class="bottom"><section class="box"><h2>今月の仮想運用成績</h2><p id="performance-status" role="status">確認中</p><div id="performance"></div><dl><dt>初期資金</dt><dd>¥1,000,000</dd><dt>月間純利益目標</dt><dd>¥10,000</dd></dl></section><section class="box"><h2>判定履歴</h2><small>この端末で確認した判定を記録しています。</small><div id="history"></div></section></div>
+<div style="margin:16px 0"><section class="box"><h2>判定履歴</h2><small>この端末で確認した判定を記録しています。</small><div id="history"></div></section></div>
 <footer><span>仮想運用・保有株管理 ／ 自動発注なし</span><a href="https://www.rakuten-sec.co.jp/" target="_blank" rel="noopener">楽天証券を開く ↗</a></footer></main>
 <script>
 function skyline(){
@@ -120,4 +167,4 @@ function skyline(){
  for(let i=0;i<320;i++)rect(rand()*W,194+rand()*26,rand()*17,1,rand()<.21?'#ffc79070':'#a0aafa44')
 }
 skyline();window.addEventListener('resize',skyline)
-</script><dialog id="company-dialog" aria-labelledby="company-title"><div class="row"><h2 id="company-title">企業情報</h2><form method="dialog"><button type="submit">閉じる</button></form></div><div id="company-body"></div></dialog><script src="performance.js"></script><script src="performance-view.js"></script><script src="app.js?v=company-261218"></script><script src="portfolio.js?v=2"></script></body></html>
+</script><dialog id="company-dialog" aria-labelledby="company-title"><div class="row"><h2 id="company-title">企業情報</h2><form method="dialog"><button type="submit">閉じる</button></form></div><div id="company-body"></div></dialog><script src="performance.js"></script><script src="performance-view.js?v=dashboard-261223"></script><script src="app.js?v=company-261218"></script><script src="portfolio.js?v=2"></script></body></html>

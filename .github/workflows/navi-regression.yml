@@ -24,9 +24,12 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright@1.56.1
           npx playwright install --with-deps chromium
-      - name: Published page browser smoke test
+      - name: Local and published page browser smoke tests
         run: |
-          node <<'NODE'
+          python3 -m http.server 8765 --bind 127.0.0.1 &
+          trap 'kill $!' EXIT
+          sleep 1
+          cat > .navi-smoke.cjs <<'NODE'
           const {chromium}=require('playwright');
           const assert=require('node:assert/strict');
           (async()=>{
@@ -35,7 +38,7 @@ jobs:
               const page=await browser.newPage({viewport:{width:390,height:844}});
               const errors=[];
               page.on('pageerror',e=>errors.push(e.message));
-              const base='https://hn19901225-ui.github.io/us-stock-navi/';
+              const base=process.env.NAVI_URL || 'https://hn19901225-ui.github.io/us-stock-navi/';
               const response=await page.goto(base,{waitUntil:'domcontentloaded',timeout:60000});
               assert(response.ok(),'Published page HTTP failure');
               await page.locator('#pf-status').filter({hasText:'終値基準'}).waitFor({timeout:60000});
@@ -57,13 +60,16 @@ jobs:
               await page.locator('#company-dialog[open]').waitFor();
               await page.locator('#company-dialog').getByRole('button',{name:'閉じる'}).click();
               await page.locator('#company-dialog[open]').waitFor({state:'detached'});
+              if(process.env.NAVI_URL)await page.locator('#performance .va-total').waitFor({timeout:30000});
               await page.locator('#performance dt').filter({hasText:'仮想約定率'}).waitFor({timeout:30000});
-              await page.locator('#performance summary').click();
-              assert.ok(await page.locator('#performance details div').count()>0);
+              await page.locator('#performance .va-activity-detail summary, #performance > details > summary').click();
+              assert.ok(await page.locator('#performance .va-activity-detail div, #performance > details > div').count()>0);
               await page.locator('#refresh').click();
               await page.locator('#performance dt').filter({hasText:'平均資金稼働率'}).waitFor();
               assert.deepEqual(errors,[]);
-              console.log('Published mobile browser smoke test: PASS');
+              console.log(base+' mobile browser smoke test: PASS');
             } finally {await browser.close();}
           })().catch(e=>{console.error(e);process.exitCode=1});
           NODE
+          NAVI_URL=http://127.0.0.1:8765/ node .navi-smoke.cjs
+          node .navi-smoke.cjs
