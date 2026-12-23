@@ -247,6 +247,8 @@ let researchSnapshot=null,waitingForOrders=false
 function showPendingScreen(){
  if(!waitingForOrders||!researchSnapshot)return
  const {session,screen}=researchSnapshot
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
+ if(session!==today)return
  el('today').textContent=session.replaceAll('-',' / ')+'　米国市場'
  el('status').textContent='全条件通過 '+screen.filter(c=>!c.failed.length).length+'銘柄'
  el('hint').textContent=screen.length+'銘柄を判定　仮想注文は更新待ち'
