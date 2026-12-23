@@ -1,5 +1,5 @@
 {
-  "session": "2026-12-22",
+  "session": "2026-12-23",
   "profiles": {
     "XCH": {
       "name": "XCHG Limited（XCharge）",
@@ -90,6 +90,36 @@
       "url": "https://okyopharma.com/investors/",
       "verified": "2026-12-22",
       "directoryLabel": "OKYO Pharma Limited - Ordinary Shares"
+    },
+    "EGG": {
+      "name": "Enigmatig Limited",
+      "exchange": "NYSE American",
+      "sector": "企業支援・規制対応",
+      "description": "シンガポールを拠点に企業の海外進出を支援する会社。金融関連のライセンス取得、法人設立、規制対応やRegTechサービスを提供しています。",
+      "source": "公式IR",
+      "url": "https://investors.enigmatig.com/ir-resources/investor-faqs",
+      "verified": "2026-12-24",
+      "directoryLabel": "Enigmatig Limited Class A Ordinary Shares"
+    },
+    "BNED": {
+      "name": "Barnes & Noble Education, Inc.",
+      "exchange": "NYSE",
+      "sector": "教育・小売",
+      "description": "米国の大学などのキャンパス書店を運営する企業。教科書の卸売、デジタル教材の提供、書店管理システムも手掛けています。",
+      "source": "公式IR・SEC Form 10-Q",
+      "url": "https://www.sec.gov/Archives/edgar/data/1634117/000163411726000126/bned-20261031.htm",
+      "verified": "2026-12-24",
+      "directoryLabel": "Barnes & Noble Education, Inc Common Stock"
+    },
+    "GRML": {
+      "name": "Greenland Mines Ltd",
+      "exchange": "NASDAQ",
+      "sector": "鉱物探査・バイオ",
+      "description": "グリーンランドで貴金属および希土類の鉱床探査・開発を進める企業。旧Klotho Neurosciencesのバイオ医薬品研究開発事業も保有しています。",
+      "source": "SEC Form 10-Q",
+      "url": "https://www.sec.gov/Archives/edgar/data/1907223/000162828026074054/grml-20260930.htm",
+      "verified": "2026-12-24",
+      "directoryLabel": "Greenland Mines Ltd - Common Stock"
     }
   }
 }
