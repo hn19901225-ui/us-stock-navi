@@ -22,10 +22,13 @@ jobs:
         if: always()
         run: node tests/portfolio.cjs
       - name: Install browser for published-page smoke test
+        if: ${{ !cancelled() }}
+        id: browser_setup
         run: |
           npm install --no-save --package-lock=false playwright@1.56.1
           npx playwright install --with-deps chromium
       - name: Local and published page browser smoke tests
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 &
           trap 'kill $!' EXIT
@@ -72,5 +75,9 @@ jobs:
             } finally {await browser.close();}
           })().catch(e=>{console.error(e);process.exitCode=1});
           NODE
-          NAVI_URL=http://127.0.0.1:8765/ node .navi-smoke.cjs
-          node .navi-smoke.cjs
+          local_status=0
+          published_status=0
+          NAVI_URL=http://127.0.0.1:8765/ node .navi-smoke.cjs || local_status=$?
+          node .navi-smoke.cjs || published_status=$?
+          echo "Local smoke exit: $local_status; published smoke exit: $published_status"
+          test "$local_status" -eq 0 && test "$published_status" -eq 0
