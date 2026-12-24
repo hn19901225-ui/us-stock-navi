@@ -16,6 +16,7 @@ jobs:
       - name: Virtual fills and capital utilization
         run: node --test performance-activity.test.cjs
       - name: Company details and full market
+        if: always()
         run: node tests/company-details.cjs
       - name: Portfolio and privacy
         if: always()
