@@ -18,14 +18,14 @@ function readLots(storage){
  if(!Array.isArray(rows)||rows.length>500)throw Error('保存データの形式が不正です')
  const seen=new Set()
  return rows.map(r=>{
-  if(!r||typeof r.id!=='string'||seen.has(r.id))throw Error('保存データの形式が不正です')
+  if(!r||typeof r.id!=='string'||!r.id.trim()||seen.has(r.id))throw Error('保存データの形式が不正です')
   seen.add(r.id);return {id:r.id,...normalize(r.symbol,r.shares,r.price)}
  })
 }
 function saveLots(storage,rows){storage.setItem(KEY,JSON.stringify(rows))}
 const validDate=s=>{const d=new Date(s+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s}
 function verifyPrices(p,today){
- if(!p||p.currency!=='USD'||p.source!=='Alpaca SIP raw daily close'||!/^\d{4}-\d\d-\d\d$/.test(p.priceDate)||!/^\d{4}-\d\d-\d\d$/.test(p.session)||p.priceDate>=p.session||p.priceDate>today||!validDate(p.priceDate)||!validDate(p.session)||!p.prices||typeof p.prices!=='object'||Array.isArray(p.prices)||!Number.isInteger(p.expectedCount)||p.expectedCount<5000||!Number.isInteger(p.receivedCount)||p.receivedCount/p.expectedCount<.995||p.receivedCount>p.expectedCount)throw Error('株価データを確認できません')
+ if(!p||p.currency!=='USD'||p.source!=='Alpaca SIP raw daily close'||typeof p.priceDate!=='string'||typeof p.session!=='string'||!/^\d{4}-\d\d-\d\d$/.test(p.priceDate)||!/^\d{4}-\d\d-\d\d$/.test(p.session)||p.priceDate>=p.session||p.priceDate>today||!validDate(p.priceDate)||!validDate(p.session)||!p.prices||typeof p.prices!=='object'||Array.isArray(p.prices)||!Number.isInteger(p.expectedCount)||p.expectedCount<5000||!Number.isInteger(p.receivedCount)||p.receivedCount/p.expectedCount<.995||p.receivedCount>p.expectedCount)throw Error('株価データを確認できません')
  const entries=Object.entries(p.prices)
  if(entries.length!==p.receivedCount||entries.some(([s,n])=>!validSymbol(s)||typeof n!=='number'||!Number.isFinite(n)||n<=0))throw Error('株価データに異常があります')
  return p
