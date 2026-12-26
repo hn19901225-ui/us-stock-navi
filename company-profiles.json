@@ -1,5 +1,5 @@
 {
-  "session": "2026-12-23",
+  "session": "2026-12-28",
   "profiles": {
     "XCH": {
       "name": "XCHG Limited（XCharge）",
@@ -120,6 +120,36 @@
       "url": "https://www.sec.gov/Archives/edgar/data/1907223/000162828026074054/grml-20260930.htm",
       "verified": "2026-12-24",
       "directoryLabel": "Greenland Mines Ltd - Common Stock"
+    },
+    "ESLA": {
+      "name": "Estrella Immunopharma, Inc.",
+      "exchange": "NASDAQ",
+      "sector": "バイオ医薬品",
+      "description": "血液がんを対象とするT細胞療法を開発する企業。CD19を標的とするEB103や、CD19とCD22を標的とするEB104の研究開発を進めています。",
+      "source": "SEC Form 10-K",
+      "url": "https://www.sec.gov/Archives/edgar/data/1844417/000121390026029357/ea0276230-10k_estrella.htm",
+      "verified": "2026-12-26",
+      "directoryLabel": "Estrella Immunopharma, Inc. - Common Stock"
+    },
+    "FOXX": {
+      "name": "Foxx Development Holdings Inc.",
+      "exchange": "NASDAQ",
+      "sector": "通信機器",
+      "description": "スマートフォンやタブレット、ウェアラブル端末を企画・販売する企業。米国の流通業者向け販売や電子商取引、端末向けアプリ配信も手掛けています。",
+      "source": "SEC Form 10-K",
+      "url": "https://www.sec.gov/Archives/edgar/data/2013807/000121390026104028/ea0305072-10k_foxx.htm",
+      "verified": "2026-12-26",
+      "directoryLabel": "Foxx Development Holdings Inc. - Common Stock"
+    },
+    "AVRX": {
+      "name": "Avere Therapeutics, Inc.",
+      "exchange": "NASDAQ",
+      "sector": "バイオ医薬品",
+      "description": "免疫性炎症疾患向けの経口治療薬を開発する企業。2026年12月にNextCureとの合併を完了し、乾癬などを対象とするIL-23受容体拮抗薬AVR-001の開発を進めています。",
+      "source": "企業公式発表・SEC Form 8-K",
+      "url": "https://www.globenewswire.com/en/news-release/2026/12/11/3420222/0/en/avere-therapeutics-completes-closing-of-merger-with-nextcure-inc-and-previously-announced-private-placements-totaling-820-million.html",
+      "verified": "2026-12-26",
+      "directoryLabel": "Avere Therapeutics, Inc. - Common Stock"
     }
   }
 }
