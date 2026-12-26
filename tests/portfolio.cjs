@@ -160,3 +160,8 @@ for(const v of [[null,1,100],[undefined,1,100],['AAPL',true,100],['AAPL',1,[100]
 a.throws(()=>verifyPrices({...prices,priceDate:[prices.priceDate]},prices.session))
 a.throws(()=>verifyPrices({...prices,session:[prices.session]},prices.session))
 for(const id of ['', '   ']){raw=JSON.stringify([{id,symbol:'AAPL',shares:1,price:100}]);a.throws(()=>readLots(storage))}
+
+// Invalid writes must leave the previous local portfolio intact.
+saveLots(storage,lots)
+const beforeInvalidWrite=raw
+for(const bad of [null,[{...lots[0],id:' '}],[lots[0],lots[0]]]){a.throws(()=>saveLots(storage,bad));a.equal(raw,beforeInvalidWrite)}
