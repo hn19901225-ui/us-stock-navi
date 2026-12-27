@@ -16,8 +16,14 @@ setImmediate(async()=>{
  assert(Object.keys(dir.names).length>=p.orders.coverage.expectedCount*.95)
  assert.match(content('research'),new RegExp(p.research.coverage.evaluatedCount+'銘柄'))
  for(const [symbol,v] of Object.entries(p.profiles.profiles)){
-   if(p.profiles.session!==dir.session&&v.directoryLabel!==dir.names[symbol])continue
    await ctx.openCompany(symbol)
+   // A retained historical profile must never override a missing current listing.
+   if(typeof dir.names[symbol]!=='string'||!dir.names[symbol].trim()||(p.profiles.session!==dir.session&&v.directoryLabel!==dir.names[symbol])){
+     assert.equal(ctx.issuerProfile(symbol),null, symbol+' must not resolve without current issuer identity')
+     assert.match(content('company-body'),/日本語の事業概要は未登録/)
+     assert(!content('company-body').includes(v.description))
+     continue
+   }
    assert(content('company-body').includes(v.description))
    assert(content('company-body').includes(v.url))
  }
