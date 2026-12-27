@@ -25,8 +25,8 @@ function readLots(storage){
 function saveLots(storage,rows){
  if(!Array.isArray(rows)||rows.length>500)throw Error('保存データの形式が不正です')
  const serialized=JSON.stringify(rows)
- readLots({getItem:()=>serialized})
- storage.setItem(KEY,serialized)
+ const validated=readLots({getItem:()=>serialized})
+ storage.setItem(KEY,JSON.stringify(validated))
 }
 const validDate=s=>{const d=new Date(s+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s}
 function verifyPrices(p,today){
