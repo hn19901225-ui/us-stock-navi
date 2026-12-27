@@ -165,3 +165,7 @@ for(const id of ['', '   ']){raw=JSON.stringify([{id,symbol:'AAPL',shares:1,pric
 saveLots(storage,lots)
 const beforeInvalidWrite=raw
 for(const bad of [null,[{...lots[0],id:' '}],[lots[0],lots[0]]]){a.throws(()=>saveLots(storage,bad));a.equal(raw,beforeInvalidWrite)}
+
+// Persist only canonical fields, never unrelated metadata.
+saveLots(storage,[{...lots[0],symbol:' aapl ',extra:'discard'}])
+a.deepEqual(JSON.parse(raw),[lots[0]])
