@@ -185,3 +185,7 @@ a.deepEqual(JSON.parse(raw),[lots[0]])
 // Coverage threshold must be enforced even when the quote map matches receivedCount.
 const expectedBelowThreshold=Math.floor(prices.receivedCount/.995)+1
 a.throws(()=>verifyPrices({...prices,expectedCount:expectedBelowThreshold},prices.session))
+
+// Whitespace-equivalent IDs must not create ambiguous edit/delete targets.
+raw=JSON.stringify([{...lots[0],id:'a'},{...lots[1],id:' a '}]);a.throws(()=>readLots(storage))
+saveLots(storage,[{...lots[0],id:' a '}]);a.equal(readLots(storage)[0].id,'a')
