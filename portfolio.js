@@ -73,7 +73,7 @@ function clearForm(){
 }
 function store(next){
  if(!storageOK){setMessage('端末に保存できないため変更できません。ブラウザの保存設定を確認してください。',true);return false}
- try{saveLots(root.localStorage,next);lots=next;return true}catch{setMessage('保存できませんでした。端末の保存容量・設定を確認してください。',true);return false}
+ try{saveLots(root.localStorage,next);lots=readLots(root.localStorage);return true}catch{setMessage('保存できませんでした。端末の保存容量・設定を確認してください。',true);return false}
 }
 function render(){
  list.replaceChildren();summary.replaceChildren()
