@@ -52,7 +52,8 @@ a.equal(q.rows[2].rate,null)
   focus(){}
  }
  const get=k=>{if(!nodes.has(k))nodes.set(k,new Node());return nodes.get(k)}
- const browser={document:{getElementById:get,createElement:()=>new Node(),addEventListener(){}},localStorage:storage,addEventListener(){},confirm:()=>true,fetch:async (...args)=>{requests.push(args);return {ok:true,json:async()=>prices}}}
+ const windowEvents={}
+ const browser={document:{getElementById:get,createElement:()=>new Node(),addEventListener(){}},localStorage:storage,addEventListener(k,fn){windowEvents[k]=fn},confirm:()=>true,fetch:async (...args)=>{requests.push(args);return {ok:true,json:async()=>prices}}}
  raw=null
  vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../portfolio.js'),'utf8'),{window:browser})
  get('pf-symbol').value='AAPL';get('pf-shares').value='17';get('pf-price').value='123.45'
@@ -88,6 +89,17 @@ a.equal(q.rows[2].rate,null)
  a.equal(requests[0][1].body,undefined)
  a.equal(requests[0][1].cache,'no-store')
  console.log('Portfolio reload persistence and uncached public quote request: PASS')
+// A second tab deleting a lot must clear the stale editor without sending data.
+action('編集').onclick()
+saveLots(storage,[])
+windowEvents.storage({key:KEY})
+a.equal(get('pf-cancel').hidden,true)
+a.equal(readLots(storage).length,0)
+a.equal(requests.length,1)
+saveLots(storage,[{id:'reload',symbol:'AAPL',shares:7,price:123.45}])
+windowEvents.storage({key:KEY})
+a.ok(descendants(get('pf-list')).some(n=>n.textContent==='7株'))
+
 
 // Calendar dates must exist, not merely match the ISO pattern.
 a.throws(()=>verifyPrices({...prices,priceDate:'2026-02-30'},prices.session))
