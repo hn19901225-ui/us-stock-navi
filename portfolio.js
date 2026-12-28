@@ -18,8 +18,8 @@ function readLots(storage){
  if(!Array.isArray(rows)||rows.length>500)throw Error('保存データの形式が不正です')
  const seen=new Set()
  return rows.map(r=>{
-  if(!r||typeof r.id!=='string'||!r.id.trim()||seen.has(r.id))throw Error('保存データの形式が不正です')
-  seen.add(r.id);return {id:r.id,...normalize(r.symbol,r.shares,r.price)}
+  if(!r||typeof r.id!=='string'||!r.id.trim()||seen.has(r.id.trim()))throw Error('保存データの形式が不正です')
+  seen.add(r.id.trim());return {id:r.id.trim(),...normalize(r.symbol,r.shares,r.price)}
  })
 }
 function saveLots(storage,rows){
