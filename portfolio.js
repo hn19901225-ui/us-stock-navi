@@ -130,6 +130,7 @@ form.addEventListener('submit',e=>{
  try{
   const v=normalize($('pf-symbol').value,$('pf-shares').value,$('pf-price').value)
   const existed=Boolean(editing)
+  if(existed&&!lots.some(l=>l.id===editing))throw Error('編集対象の登録が見つかりません')
   if(!existed&&lots.length>=500)throw Error('登録上限は500件です')
   const id=editing||(root.crypto?.randomUUID?.()||Date.now()+'-'+Math.random())
   const item={id,...v}
@@ -140,6 +141,10 @@ form.addEventListener('submit',e=>{
 $('pf-cancel').onclick=()=>{clearForm();setMessage('')}
 $('pf-update').onclick=refresh
 $('refresh')?.addEventListener('click',refresh)
+root.addEventListener('storage',e=>{
+ if(e.key!==KEY&&e.key!==null)return
+ try{lots=readLots(root.localStorage);storageOK=true;$('pf-submit').disabled=false;if(editing&&!lots.some(l=>l.id===editing))clearForm();render()}catch{storageOK=false;$('pf-submit').disabled=true;setMessage('端末内の保存データを読み込めません。',true)}
+})
 root.addEventListener('pageshow',e=>{if(e.persisted)refresh()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
 $('pf-submit').disabled=!storageOK
