@@ -169,3 +169,7 @@ for(const bad of [null,[{...lots[0],id:' '}],[lots[0],lots[0]]]){a.throws(()=>sa
 // Persist only canonical fields, never unrelated metadata.
 saveLots(storage,[{...lots[0],symbol:' aapl ',extra:'discard'}])
 a.deepEqual(JSON.parse(raw),[lots[0]])
+
+// Coverage threshold must be enforced even when the quote map matches receivedCount.
+const expectedBelowThreshold=Math.floor(prices.receivedCount/.995)+1
+a.throws(()=>verifyPrices({...prices,expectedCount:expectedBelowThreshold},prices.session))
