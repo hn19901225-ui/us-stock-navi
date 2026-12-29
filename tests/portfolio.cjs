@@ -189,3 +189,10 @@ a.throws(()=>verifyPrices({...prices,expectedCount:expectedBelowThreshold},price
 // Whitespace-equivalent IDs must not create ambiguous edit/delete targets.
 raw=JSON.stringify([{...lots[0],id:'a'},{...lots[1],id:' a '}]);a.throws(()=>readLots(storage))
 saveLots(storage,[{...lots[0],id:' a '}]);a.equal(readLots(storage)[0].id,'a')
+
+// A queued storage event must not cause a new registration to erase another tab's lot.
+saveLots(storage,[{id:'other-tab',symbol:'MSFT',shares:2,price:100}])
+get('pf-symbol').value='AAPL';get('pf-shares').value='3';get('pf-price').value='100'
+get('pf-form').submit({preventDefault(){}})
+a.equal(readLots(storage).length,2)
+a.ok(readLots(storage).some(l=>l.id==='other-tab'))
