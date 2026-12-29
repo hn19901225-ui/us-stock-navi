@@ -102,6 +102,7 @@ function render(){
   }
   const del=add(actions,'button','','削除');del.type='button';del.setAttribute('aria-label',r.symbol+' の登録を削除');del.onclick=()=>{
    if(!root.confirm(r.symbol+' '+quantity.format(r.shares)+'株の登録を削除しますか？'))return
+   try{lots=readLots(root.localStorage)}catch{setMessage('端末内の保存データを読み込めません。',true);return}
    if(store(lots.filter(l=>l.id!==r.id))){if(editing===r.id)clearForm();render();setMessage('登録を削除しました')}
   }
   const values=add(card,'div','pf-position-values')
@@ -129,6 +130,7 @@ form.addEventListener('submit',e=>{
  e.preventDefault()
  try{
   const v=normalize($('pf-symbol').value,$('pf-shares').value,$('pf-price').value)
+  lots=readLots(root.localStorage)
   const existed=Boolean(editing)
   if(existed&&!lots.some(l=>l.id===editing))throw Error('編集対象の登録が見つかりません')
   if(!existed&&lots.length>=500)throw Error('登録上限は500件です')
