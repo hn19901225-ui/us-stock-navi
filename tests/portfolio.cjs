@@ -196,3 +196,7 @@ get('pf-symbol').value='AAPL';get('pf-shares').value='3';get('pf-price').value='
 get('pf-form').submit({preventDefault(){}})
 a.equal(readLots(storage).length,2)
 a.ok(readLots(storage).some(l=>l.id==='other-tab'))
+
+// Next-session publication is valid even when the target session is in the future.
+a.equal(verifyPrices({...prices,session:'2099-01-02'},prices.priceDate).priceDate,prices.priceDate)
+a.throws(()=>verifyPrices({...prices,priceDate:'2099-01-01',session:'2099-01-02'},prices.priceDate))
