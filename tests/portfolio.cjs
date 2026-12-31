@@ -200,3 +200,6 @@ a.ok(readLots(storage).some(l=>l.id==='other-tab'))
 // Next-session publication is valid even when the target session is in the future.
 a.equal(verifyPrices({...prices,session:'2099-01-02'},prices.priceDate).priceDate,prices.priceDate)
 a.throws(()=>verifyPrices({...prices,priceDate:'2099-01-01',session:'2099-01-02'},prices.priceDate))
+
+// Missing or malformed reference dates must fail closed.
+for(const today of [undefined,null,[], '2026-02-30','invalid'])a.throws(()=>verifyPrices(prices,today))
