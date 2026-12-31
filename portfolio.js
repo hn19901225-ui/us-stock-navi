@@ -28,7 +28,7 @@ function saveLots(storage,rows){
  const validated=readLots({getItem:()=>serialized})
  storage.setItem(KEY,JSON.stringify(validated))
 }
-const validDate=s=>{const d=new Date(s+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s}
+const validDate=s=>{if(typeof s!=='string'||!/^\d{4}-\d\d-\d\d$/.test(s))return false;const d=new Date(s+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s}
 function verifyPrices(p,today){
  if(typeof today!=='string'||!validDate(today)||!p||p.currency!=='USD'||p.source!=='Alpaca SIP raw daily close'||typeof p.priceDate!=='string'||typeof p.session!=='string'||!/^\d{4}-\d\d-\d\d$/.test(p.priceDate)||!/^\d{4}-\d\d-\d\d$/.test(p.session)||p.priceDate>=p.session||p.priceDate>today||!validDate(p.priceDate)||!validDate(p.session)||!p.prices||typeof p.prices!=='object'||Array.isArray(p.prices)||!Number.isInteger(p.expectedCount)||p.expectedCount<5000||!Number.isInteger(p.receivedCount)||p.receivedCount/p.expectedCount<.995||p.receivedCount>p.expectedCount)throw Error('株価データを確認できません')
  const entries=Object.entries(p.prices)
