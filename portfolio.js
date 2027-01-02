@@ -106,7 +106,7 @@ function render(){
    if(store(lots.filter(l=>l.id!==r.id))){if(editing===r.id)clearForm();render();setMessage('登録を削除しました')}
   }
   const values=add(card,'div','pf-position-values')
-  for(const [label,val,cls] of [['購入単価',usd(r.price),''],['直近終値',r.close===null?'未取得':usd(r.close),''],['評価損益',r.pnl===null?'—':signed(r.pnl)+' ('+pct(r.rate)+')',r.pnl===null?'':tone(r.pnl)]]){
+  for(const [label,val,cls] of [['購入単価',usd(r.price),''],['直近終値',r.close===null?'未取得':usd(r.close),''],['評価額',r.value===null?'—':usd(r.value),''],['評価損益',r.pnl===null?'—':signed(r.pnl)+' ('+pct(r.rate)+')',r.pnl===null?'':tone(r.pnl)]]){
    const cell=add(values,'div','');add(cell,'span','sub',label);add(cell,'b',cls,val)
   }
   if(r.close===null)add(card,'p','sub','対象外または直近日足が未取得です。損益集計には含めていません。')
