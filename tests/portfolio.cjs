@@ -207,3 +207,9 @@ for(const today of [undefined,null,[], '2026-02-30','invalid'])a.throws(()=>veri
 // Reject JavaScript radix prefixes in monetary and share inputs.
 for(const s of ['0x10','0b10','0o10']){a.throws(()=>normalize('AAPL',s,100));a.throws(()=>normalize('AAPL',1,s))}
 a.deepEqual(normalize('AAPL',' .5 ','1e2'),{symbol:'AAPL',shares:0.5,price:100})
+
+// Each holding must expose its USD market value, including the unavailable placeholder.
+const portfolioSource=fs.readFileSync(require('node:path').join(__dirname,'../portfolio.js'),'utf8')
+a.ok(portfolioSource.includes("['評価額',r.value===null?'—':usd(r.value),'']"))
+a.equal(q.rows[0].value,550)
+a.equal(q.rows[2].value,null)
