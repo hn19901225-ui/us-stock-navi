@@ -1,5 +1,5 @@
 {
-  "session": "2026-12-28",
+  "session": "2027-01-04",
   "profiles": {
     "XCH": {
       "name": "XCHG Limited（XCharge）",
@@ -150,6 +150,36 @@
       "url": "https://www.globenewswire.com/en/news-release/2026/12/11/3420222/0/en/avere-therapeutics-completes-closing-of-merger-with-nextcure-inc-and-previously-announced-private-placements-totaling-820-million.html",
       "verified": "2026-12-26",
       "directoryLabel": "Avere Therapeutics, Inc. - Common Stock"
+    },
+    "SILC": {
+      "name": "Silicom Ltd.",
+      "exchange": "NASDAQ",
+      "sector": "通信機器",
+      "description": "サーバーやネットワーク機器向けの高速通信ソリューションを提供するイスラエル企業です。高性能ネットワーク接続機器を主力としています。",
+      "source": "SEC EDGAR",
+      "url": "https://www.sec.gov/Archives/edgar/data/916793/000117891326004900/exhibit_99-1.htm",
+      "verified": "2027-01-03",
+      "directoryLabel": "Silicom Ltd - Ordinary Shares"
+    },
+    "FRMM": {
+      "name": "Forum Markets, Incorporated",
+      "exchange": "NASDAQ",
+      "sector": "金融技術",
+      "description": "実物資産をブロックチェーン上でトークン化する金融基盤を開発しています。航空機関連資産や自動車ローンなどの資産を対象とし、AIインフラ事業も展開しています。",
+      "source": "SEC EDGAR",
+      "url": "https://www.sec.gov/Archives/edgar/data/1690080/000121390026119911/ea0311819-10q_forum.htm",
+      "verified": "2027-01-03",
+      "directoryLabel": "Forum Markets, Incorporated - Common Stock"
+    },
+    "MGRX": {
+      "name": "Mangoceuticals, Inc.",
+      "exchange": "NASDAQ",
+      "sector": "ヘルスケア",
+      "description": "遠隔医療プラットフォームを通じて男性向け健康関連製品を開発・販売しています。脱毛や体重管理などの分野でオンライン診療と製品提供を組み合わせています。",
+      "source": "SEC EDGAR",
+      "url": "https://www.sec.gov/Archives/edgar/data/1938046/000149315226052611/form10-q.htm",
+      "verified": "2027-01-03",
+      "directoryLabel": "Mangoceuticals, Inc. - Common Stock"
     }
   }
 }
